@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<!--
+  ╔══════════════════════════════════════════════════════════╗
+  ║  NEXTRADE — DAY 2: TRADING DASHBOARD                    ║
+  ║  File: pages/dashboard.html                             ║
+  ║                                                         ║
+  ║  What you'll learn today:                               ║
+  ║  ✅ CSS sidebar layout (fixed sidebar + scrollable main)║
+  ║  ✅ Stats cards with animated counters                  ║
+  ║  ✅ HTML tables for positions/orders                    ║
+  ║  ✅ Interactive order form (Buy/Sell toggle)            ║
+  ║  ✅ Watchlist with live-style price updates             ║
+  ║  ✅ Chart.js — your first real chart!                   ║
+  ║  ✅ Reading from localStorage                           ║
+  ╚══════════════════════════════════════════════════════════╝
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NexTrade — Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <!--
+    CHART.JS — loaded from a CDN (Content Delivery Network).
+    CDNs serve popular libraries from fast servers worldwide.
+    We include it with a <script src="..."> tag.
+    After this loads, we can use the global `Chart` object in our JS.
+  -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --bg-darkest:#06080c; --bg-dark:#0c1018; --bg-card:#111922; --bg-hover:#1a2535;
+      --border:#1c2d3f; --border-light:#2a4060;
+      --text-white:#eef4ff; --text-mid:#7a9bbf; --text-dim:#3d5a78;
+      --cyan:#00e5ff; --cyan-glow:rgba(0,229,255,0.12);
+      --green:#00ff88; --green-glow:rgba(0,255,136,0.1);
+      --red:#ff4560; --gold:#ffb830;
+      --font-display:'Syne',sans-serif; --font-body:'DM Sans',sans-serif; --font-mono:'Space Mono',monospace;
+      --transition:all 0.2s ease; --radius-sm:6px; --radius-md:10px; --radius-lg:16px;
+      --sidebar-w: 220px; /* sidebar width — change this one var to resize it */
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:var(--bg-darkest);color:var(--text-white);font-family:var(--font-body);font-size:14px;overflow:hidden;}
+    /* overflow:hidden on body prevents double scrollbars — main content area scrolls instead */
+    ul{list-style:none;} a{text-decoration:none;color:inherit;}
+    ::-webkit-scrollbar{width:4px;}
+    ::-webkit-scrollbar-track{background:transparent;}
+    ::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:99px;}
+    body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.015) 2px,rgba(0,0,0,0.015) 4px);pointer-events:none;z-index:9999;}
+
+    /* ════════════════════════════════════════════════
+       DASHBOARD LAYOUT
+       
+       We use a 3-part layout:
+       1. Topbar   — fixed, full width, at top
+       2. Sidebar  — fixed, left side, below topbar
+       3. Main     — scrollable, fills remaining space
+       
+       position: fixed removes elements from normal flow.
+       We use left/top/width/height to place them precisely.
+    ════════════════════════════════════════════════ */
+
+    /* TOP BAR */
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 54px;
+      background: var(--bg-dark);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      z-index: 200;
+    }
+
+    .topbar-left { display: flex; align-items: center; gap: 16px; }
+
+    .logo {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-white);
+    }
+    .logo span { color: var(--cyan); }
+
+    /* Live indicator badge */
+    .live-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0,255,136,0.08);
+      border: 1px solid rgba(0,255,136,0.2);
+      border-radius: 99px;
+      padding: 4px 10px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--green);
+      letter-spacing: 1px;
+    }
+    .live-dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1);}50%{opacity:.4;transform:scale(.7);} }
+
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+
+    /* Account equity display */
+    .equity-display {
+      text-align: right;
+    }
+    .equity-value {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-white);
+      letter-spacing: -.5px;
+    }
+    .equity-label {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+    }
+
+    /* Notification bell */
+    .notif-btn {
+      width: 36px; height: 36px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      transition: var(--transition);
+      position: relative;
+    }
+    .notif-btn:hover { border-color: var(--border-light); }
+    .notif-dot {
+      position: absolute; top: 6px; right: 6px;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--red);
+      border: 1.5px solid var(--bg-dark);
+    }
+
+    /* User avatar */
+    .user-avatar {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--cyan), #0088aa);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 800;
+      color: #000;
+      cursor: pointer;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      position: fixed;
+      top: 54px;      /* below topbar */
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--bg-dark);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      z-index: 100;
+    }
+
+    .sidebar-section { padding: 16px 12px 8px; }
+
+    .sidebar-label {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      padding: 0 8px;
+      margin-bottom: 6px;
+    }
+
+    /* NAV ITEMS */
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: var(--transition);
+      color: var(--text-mid);
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .nav-item:hover { background: var(--bg-hover); color: var(--text-white); }
+    .nav-item.active { background: var(--cyan-glow); color: var(--cyan); border: 1px solid rgba(0,229,255,0.15); }
+
+    .nav-icon { font-size: 15px; width: 20px; text-align: center; }
+
+    /* Badge on nav items (e.g. pending count) */
+    .nav-badge {
+      margin-left: auto;
+      background: var(--red);
+      color: white;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 99px;
+    }
+
+    /* Sidebar separator line */
+    .sidebar-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 8px 12px;
+    }
+
+    /* Sidebar bottom — account info */
+    .sidebar-bottom {
+      margin-top: auto;
+      padding: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .account-info {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+    .account-name { font-weight: 600; font-size: 13px; color: var(--text-white); margin-bottom: 2px; }
+    .account-type {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--cyan);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .account-margin {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--text-mid);
+    }
+    .margin-bar-wrap {
+      height: 3px;
+      background: var(--border);
+      border-radius: 99px;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+    .margin-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--green), var(--cyan));
+      border-radius: 99px;
+      width: 34%;
+    }
+
+    /* MAIN CONTENT AREA */
+    .main {
+      margin-left: var(--sidebar-w);
+      margin-top: 54px;
+      height: calc(100vh - 54px); /* fill remaining height */
+      overflow-y: auto;
+      padding: 20px;
+      display: grid;
+      /*
+        CSS Grid for the dashboard layout.
+        We define 3 columns:
+        1fr 1fr = two equal columns for content
+        300px   = fixed right panel (order form + watchlist)
+      */
+      grid-template-columns: 1fr 1fr 300px;
+      grid-template-rows: auto auto auto 1fr;
+      gap: 16px;
+      align-content: start;
+    }
+
+    /* ════════════════════════════════════════════════
+       GRID AREAS — named sections of the grid
+       
+       grid-column: 1 / -1  means "span all columns"
+       grid-column: 1 / 3   means "span columns 1 and 2"
+       grid-column: 3       means "use column 3"
+    ════════════════════════════════════════════════ */
+    .stats-row     { grid-column: 1 / 3; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .chart-area    { grid-column: 1 / 3; }
+    .right-panel   { grid-column: 3; grid-row: 1 / 5; display: flex; flex-direction: column; gap: 14px; }
+    .positions-area{ grid-column: 1 / 3; }
+
+    /* ════════════════════════════════════════════════
+       STAT CARDS
+    ════════════════════════════════════════════════ */
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      transition: var(--transition);
+    }
+    .stat-card:hover { border-color: var(--border-light); }
+
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text-white);
+      letter-spacing: -1px;
+      margin-bottom: 6px;
+    }
+
+    .stat-change {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .up   { color: var(--green); }
+    .down { color: var(--red);   }
+
+    /* Top accent line — color varies per card */
+    .stat-card.sc-equity  { border-top: 2px solid var(--cyan);  }
+    .stat-card.sc-pnl     { border-top: 2px solid var(--green); }
+    .stat-card.sc-margin  { border-top: 2px solid var(--gold);  }
+    .stat-card.sc-drawdown{ border-top: 2px solid var(--red);   }
+
+    /* ════════════════════════════════════════════════
+       CHART CARD
+    ════════════════════════════════════════════════ */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .card-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-title {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-white);
+    }
+
+    .card-body { padding: 16px 18px; }
+
+    /* Timeframe buttons (1H / 4H / 1D etc.) */
+    .tf-group {
+      display: flex;
+      gap: 4px;
+    }
+    .tf-btn {
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      cursor: pointer;
+      color: var(--text-dim);
+      background: transparent;
+      border: 1px solid transparent;
+      transition: var(--transition);
+    }
+    .tf-btn:hover { color: var(--text-mid); border-color: var(--border); }
+    .tf-btn.active { color: var(--cyan); background: var(--cyan-glow); border-color: rgba(0,229,255,0.2); }
+
+    /* Instrument selector tabs */
+    .instrument-tabs {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .inst-tab {
+      padding: 5px 12px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      cursor: pointer;
+      color: var(--text-mid);
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+      transition: var(--transition);
+    }
+    .inst-tab:hover { border-color: var(--border-light); color: var(--text-white); }
+    .inst-tab.active { color: var(--cyan); background: var(--cyan-glow); border-color: rgba(0,229,255,0.2); }
+
+    /* Price display next to chart title */
+    .chart-price-display {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -1px;
+    }
+    .chart-change-display {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      margin-top: 2px;
+    }
+
+    /* ════════════════════════════════════════════════
+       POSITIONS TABLE
+       
+       HTML Tables:
+       <table>  = the table
+       <thead>  = header row section
+       <tbody>  = data rows section
+       <tr>     = table row
+       <th>     = header cell
+       <td>     = data cell
+    ════════════════════════════════════════════════ */
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse; /* remove spacing between cells */
+    }
+
+    thead th {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+      cursor: pointer;
+    }
+    tbody tr:hover { background: var(--bg-hover); }
+    tbody tr:last-child { border-bottom: none; }
+
+    tbody td {
+      padding: 12px 14px;
+      font-size: 13px;
+      color: var(--text-mid);
+      white-space: nowrap;
+    }
+
+    /* Status badges in table */
+    .status-badge {
+      padding: 3px 8px;
+      border-radius: 99px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .sb-buy  { background: rgba(0,229,255,0.1); color: var(--cyan); }
+    .sb-sell { background: rgba(255,69,96,0.1);  color: var(--red);  }
+    .sb-open { background: rgba(0,255,136,0.1);  color: var(--green);}
+    .sb-closed{ background: var(--bg-hover); color: var(--text-dim); }
+
+    /* Close button in table */
+    .close-btn {
+      background: rgba(255,69,96,0.1);
+      border: 1px solid rgba(255,69,96,0.2);
+      color: var(--red);
+      border-radius: var(--radius-sm);
+      padding: 4px 10px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .close-btn:hover { background: rgba(255,69,96,0.2); }
+
+    /* ════════════════════════════════════════════════
+       RIGHT PANEL — ORDER FORM + WATCHLIST
+    ════════════════════════════════════════════════ */
+
+    /* BUY/SELL TOGGLE */
+    .order-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg-darkest);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      margin-bottom: 16px;
+    }
+    .order-side {
+      padding: 8px;
+      text-align: center;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      transition: var(--transition);
+      color: var(--text-dim);
+      user-select: none;
+    }
+    .order-side.buy.active  { background: rgba(0,229,255,0.15); color: var(--cyan); }
+    .order-side.sell.active { background: rgba(255,69,96,0.15);  color: var(--red);  }
+
+    /* ORDER TYPE TABS */
+    .order-types {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 14px;
+    }
+    .ot-btn {
+      flex: 1;
+      padding: 6px;
+      text-align: center;
+      background: var(--bg-darkest);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .ot-btn:hover { border-color: var(--border-light); color: var(--text-mid); }
+    .ot-btn.active { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-glow); }
+
+    /* Form labels */
+    .field-label {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 5px;
+      display: block;
+    }
+
+    /* Input fields in order form */
+    .field-input {
+      width: 100%;
+      background: var(--bg-darkest);
+      border: 1px solid var(--border);
+      color: var(--text-white);
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      outline: none;
+      transition: border-color .2s;
+      margin-bottom: 12px;
+    }
+    .field-input:focus { border-color: var(--cyan); }
+
+    /* Leverage slider */
+    .leverage-display {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .leverage-value {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--cyan);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan); /* colors the slider thumb */
+      margin-bottom: 16px;
+    }
+
+    /* Ask/Bid price display */
+    .price-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .price-box {
+      background: var(--bg-darkest);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      text-align: center;
+    }
+    .price-box-label { font-family: var(--font-mono); font-size: 9px; color: var(--text-dim); letter-spacing: 1px; margin-bottom: 4px; }
+    .price-box-val { font-family: var(--font-display); font-size: 15px; font-weight: 800; }
+
+    /* Submit order button */
+    .order-submit {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .order-submit.buy-btn {
+      background: var(--cyan);
+      color: #000;
+    }
+    .order-submit.buy-btn:hover {
+      background: #33eeff;
+      box-shadow: 0 4px 16px rgba(0,229,255,.3);
+      transform: translateY(-1px);
+    }
+    .order-submit.sell-btn {
+      background: var(--red);
+      color: #fff;
+    }
+    .order-submit.sell-btn:hover {
+      background: #ff6680;
+      box-shadow: 0 4px 16px rgba(255,69,96,.3);
+      transform: translateY(-1px);
+    }
+
+    /* ════════════════════════════════════════════════
+       WATCHLIST
+    ════════════════════════════════════════════════ */
+    .watchlist-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      cursor: pointer;
+      transition: background .15s;
+      border-bottom: 1px solid var(--border);
+    }
+    .watchlist-item:hover { background: var(--bg-hover); }
+    .watchlist-item:last-child { border-bottom: none; }
+
+    .wl-symbol { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--text-white); }
+    .wl-name   { font-size: 11px; color: var(--text-dim); margin-top: 1px; }
+    .wl-price  { font-family: var(--font-mono); font-size: 13px; font-weight: 700; text-align: right; }
+    .wl-change { font-family: var(--font-mono); font-size: 10px; text-align: right; margin-top: 1px; }
+
+    /* ════════════════════════════════════════════════
+       MINI SPARKLINE (tiny chart in watchlist)
+       We draw these with pure CSS/HTML — just colored divs!
+       On Day 3 we'll replace with real Chart.js sparklines.
+    ════════════════════════════════════════════════ */
+    .sparkline {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 24px;
+      margin: 0 8px;
+    }
+    .spark-bar {
+      width: 3px;
+      border-radius: 1px;
+      opacity: 0.6;
+    }
+
+    /* ════════════════════════════════════════════════
+       TABS for switching between Positions / Orders
+    ════════════════════════════════════════════════ */
+    .section-tabs {
+      display: flex;
+      gap: 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-tab {
+      padding: 10px 16px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: var(--transition);
+      user-select: none;
+    }
+    .section-tab:hover { color: var(--text-mid); }
+    .section-tab.active { color: var(--cyan); border-bottom-color: var(--cyan); }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Toast */
+    .toast{position:fixed;bottom:24px;right:24px;background:var(--bg-card);border:1px solid var(--green);border-radius:var(--radius-md);padding:14px 20px;font-family:var(--font-mono);font-size:12px;color:var(--green);z-index:9998;transform:translateY(80px);opacity:0;transition:all .3s;pointer-events:none;}
+    .toast.show{transform:translateY(0);opacity:1;}
+
+    /* Page fade-in */
+    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+    .main { animation: fadeIn .4s ease both; }
+  </style>
+</head>
+<body>
+
+  <!-- ════ TOPBAR ════ -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <a href="../index.html"><div class="logo">Nex<span>Trade</span></div></a>
+      <div class="live-badge"><div class="live-dot"></div>MARKETS OPEN</div>
+    </div>
+    <div class="topbar-right">
+      <div class="equity-display">
+        <div class="equity-value" id="topbar-equity">$24,810.42</div>
+        <div class="equity-label">ACCOUNT EQUITY</div>
+      </div>
+      <div class="notif-btn" onclick="showToast('No new notifications')">
+        🔔
+        <div class="notif-dot"></div>
+      </div>
+      <div class="user-avatar" id="user-avatar" onclick="showToast('Profile settings coming soon!')">JD</div>
+    </div>
+  </div>
+
+  <!-- ════ SIDEBAR ════ -->
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Trading</div>
+      <div class="nav-item active" onclick="showToast('Dashboard')">
+        <span class="nav-icon">📊</span> Dashboard
+      </div>
+      <a href="markets.html">
+        <div class="nav-item">
+          <span class="nav-icon">📈</span> Markets
+        </div>
+      </a>
+      <div class="nav-item" onclick="showToast('Orders page — Day 4!')">
+        <span class="nav-icon">⚡</span> Orders
+        <span class="nav-badge">3</span>
+      </div>
+      <div class="nav-item" onclick="showToast('History — Day 4!')">
+        <span class="nav-icon">🕐</span> History
+      </div>
+    </div>
+
+    <div class="sidebar-sep"></div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Account</div>
+      <a href="funds.html">
+        <div class="nav-item">
+          <span class="nav-icon">💰</span> Funds
+        </div>
+      </a>
+      <a href="research.html">
+        <div class="nav-item">
+          <span class="nav-icon">📰</span> Research
+        </div>
+      </a>
+      <div class="nav-item" onclick="showToast('Compliance — Day 4!')">
+        <span class="nav-icon">🔐</span> Security
+      </div>
+      <div class="nav-item" onclick="showToast('Settings — Day 4!')">
+        <span class="nav-icon">⚙️</span> Settings
+      </div>
+    </div>
+
+    <div class="sidebar-sep"></div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Admin</div>
+      <a href="admin.html">
+        <div class="nav-item">
+          <span class="nav-icon">🛠️</span> Admin Panel
+        </div>
+      </a>
+    </div>
+
+    <!-- Sidebar account info -->
+    <div class="sidebar-bottom">
+      <div class="account-info">
+        <div class="account-name" id="sidebar-name">Jamie Diaz</div>
+        <div class="account-type">PRO ACCOUNT</div>
+        <div class="account-margin">Margin Used: 34%</div>
+        <div class="margin-bar-wrap">
+          <div class="margin-bar"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════ MAIN CONTENT ════ -->
+  <div class="main">
+
+    <!-- ── STATS ROW ── -->
+    <div class="stats-row">
+      <div class="stat-card sc-equity">
+        <div class="stat-label">Account Equity</div>
+        <div class="stat-value" id="stat-equity">$24,810</div>
+        <div class="stat-change up">▲ +$1,240 today</div>
+      </div>
+      <div class="stat-card sc-pnl">
+        <div class="stat-label">Open P&L</div>
+        <div class="stat-value up" id="stat-pnl">+$842</div>
+        <div class="stat-change up">▲ +3.51% unrealized</div>
+      </div>
+      <div class="stat-card sc-margin">
+        <div class="stat-label">Free Margin</div>
+        <div class="stat-value">$16,372</div>
+        <div class="stat-change" style="color:var(--gold)">● 34% margin used</div>
+      </div>
+      <div class="stat-card sc-drawdown">
+        <div class="stat-label">Max Drawdown</div>
+        <div class="stat-value down">−8.2%</div>
+        <div class="stat-change down">▼ MTD peak drawdown</div>
+      </div>
+    </div>
+
+    <!-- ── CHART AREA ── -->
+    <div class="chart-area">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="instrument-tabs" id="inst-tabs">
+              <div class="inst-tab active" onclick="switchInstrument(this,'BTC/USD',67241)">BTC/USD</div>
+              <div class="inst-tab" onclick="switchInstrument(this,'ETH/USD',3489)">ETH/USD</div>
+              <div class="inst-tab" onclick="switchInstrument(this,'EUR/USD',1.0842)">EUR/USD</div>
+              <div class="inst-tab" onclick="switchInstrument(this,'GBP/USD',1.2715)">GBP/USD</div>
+              <div class="inst-tab" onclick="switchInstrument(this,'XAU/USD',2318)">XAU/USD</div>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div class="chart-price-display up" id="chart-price">67,241.80</div>
+            <div class="chart-change-display up" id="chart-change">▲ +2.31% today</div>
+          </div>
+        </div>
+        <!-- Timeframe buttons -->
+        <div style="padding: 10px 18px 0; display:flex; align-items:center; justify-content:space-between;">
+          <div class="tf-group" id="tf-group">
+            <div class="tf-btn" onclick="switchTF(this,'1m')">1M</div>
+            <div class="tf-btn" onclick="switchTF(this,'5m')">5M</div>
+            <div class="tf-btn" onclick="switchTF(this,'15m')">15M</div>
+            <div class="tf-btn active" onclick="switchTF(this,'1h')">1H</div>
+            <div class="tf-btn" onclick="switchTF(this,'4h')">4H</div>
+            <div class="tf-btn" onclick="switchTF(this,'1d')">1D</div>
+            <div class="tf-btn" onclick="switchTF(this,'1w')">1W</div>
+          </div>
+          <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">
+            ● Vol: 48,291 &nbsp; ● O:67,120 H:67,580 L:66,890 C:67,241
+          </div>
+        </div>
+        <div class="card-body" style="padding-top:8px;">
+          <!--
+            CANVAS element — where Chart.js draws the chart.
+            We reference it in JS with document.getElementById('mainChart')
+            The height is controlled by the parent div sizing.
+          -->
+          <canvas id="mainChart" height="220"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RIGHT PANEL ── -->
+    <div class="right-panel">
+
+      <!-- ORDER FORM -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Place Order</div>
+          <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);" id="order-instrument">BTC/USD</div>
+        </div>
+        <div class="card-body">
+
+          <!-- Buy / Sell toggle -->
+          <div class="order-toggle">
+            <div class="order-side buy active" id="side-buy" onclick="setSide('buy')">BUY</div>
+            <div class="order-side sell" id="side-sell" onclick="setSide('sell')">SELL</div>
+          </div>
+
+          <!-- Order type buttons -->
+          <div class="order-types">
+            <div class="ot-btn active" onclick="setOrderType(this,'Market')">MARKET</div>
+            <div class="ot-btn" onclick="setOrderType(this,'Limit')">LIMIT</div>
+            <div class="ot-btn" onclick="setOrderType(this,'Stop')">STOP</div>
+          </div>
+
+          <!-- Ask / Bid prices -->
+          <div class="price-row">
+            <div class="price-box">
+              <div class="price-box-label">ASK</div>
+              <div class="price-box-val up" id="ask-price">67,243</div>
+            </div>
+            <div class="price-box">
+              <div class="price-box-label">BID</div>
+              <div class="price-box-val down" id="bid-price">67,240</div>
+            </div>
+          </div>
+
+          <!-- Volume -->
+          <label class="field-label">Volume (Lots)</label>
+          <input class="field-input" id="order-volume" type="number" value="0.1" step="0.01" min="0.01">
+
+          <!-- Leverage -->
+          <div class="leverage-display">
+            <label class="field-label" style="margin:0">Leverage</label>
+            <span class="leverage-value" id="leverage-display">×10</span>
+          </div>
+          <!--
+            Range input = a slider.
+            min, max, value = slider range.
+            oninput runs JS every time slider moves.
+          -->
+          <input type="range" min="1" max="100" value="10" oninput="updateLeverage(this.value)">
+
+          <!-- Stop Loss / Take Profit -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div>
+              <label class="field-label">Stop Loss</label>
+              <input class="field-input" style="margin:0" type="number" placeholder="66,500" id="stop-loss">
+            </div>
+            <div>
+              <label class="field-label">Take Profit</label>
+              <input class="field-input" style="margin:0" type="number" placeholder="68,000" id="take-profit">
+            </div>
+          </div>
+
+          <!-- Estimated P&L -->
+          <div style="background:var(--bg-darkest);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;margin:12px 0;font-family:var(--font-mono);font-size:10px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+              <span style="color:var(--text-dim)">EST. MARGIN:</span>
+              <span style="color:var(--text-white)" id="est-margin">$672.41</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;">
+              <span style="color:var(--text-dim)">PIP VALUE:</span>
+              <span style="color:var(--text-white)">$1.00</span>
+            </div>
+          </div>
+
+          <!-- Submit button -->
+          <button class="order-submit buy-btn" id="order-submit" onclick="placeOrder()">
+            BUY BTC/USD
+          </button>
+        </div>
+      </div>
+
+      <!-- WATCHLIST -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Watchlist</div>
+          <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);cursor:pointer;" onclick="showToast('Edit watchlist coming soon!')">+ EDIT</div>
+        </div>
+        <!-- Watchlist items — prices update via JS every 2s -->
+        <div id="watchlist">
+          <div class="watchlist-item" onclick="switchInstrument(document.querySelector('.inst-tab'),'BTC/USD',67241)">
+            <div><div class="wl-symbol">BTC/USD</div><div class="wl-name">Bitcoin</div></div>
+            <div class="sparkline" id="spark-btc"></div>
+            <div><div class="wl-price up" id="wl-btc">67,241</div><div class="wl-change up">+2.31%</div></div>
+          </div>
+          <div class="watchlist-item">
+            <div><div class="wl-symbol">ETH/USD</div><div class="wl-name">Ethereum</div></div>
+            <div class="sparkline" id="spark-eth"></div>
+            <div><div class="wl-price up" id="wl-eth">3,489</div><div class="wl-change up">+1.74%</div></div>
+          </div>
+          <div class="watchlist-item">
+            <div><div class="wl-symbol">EUR/USD</div><div class="wl-name">Euro / Dollar</div></div>
+            <div class="sparkline" id="spark-eur"></div>
+            <div><div class="wl-price up" id="wl-eur">1.0842</div><div class="wl-change up">+0.14%</div></div>
+          </div>
+          <div class="watchlist-item">
+            <div><div class="wl-symbol">GBP/USD</div><div class="wl-name">Pound / Dollar</div></div>
+            <div class="sparkline" id="spark-gbp"></div>
+            <div><div class="wl-price down" id="wl-gbp">1.2715</div><div class="wl-change down">−0.08%</div></div>
+          </div>
+          <div class="watchlist-item">
+            <div><div class="wl-symbol">XAU/USD</div><div class="wl-name">Gold / Dollar</div></div>
+            <div class="sparkline" id="spark-xau"></div>
+            <div><div class="wl-price up" id="wl-xau">2,318</div><div class="wl-change up">+0.55%</div></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end right-panel -->
+
+    <!-- ── POSITIONS / ORDERS TABS ── -->
+    <div class="positions-area">
+      <div class="card">
+        <div class="section-tabs">
+          <div class="section-tab active" onclick="switchSectionTab(this,'tab-positions')">OPEN POSITIONS (3)</div>
+          <div class="section-tab" onclick="switchSectionTab(this,'tab-orders')">PENDING ORDERS (2)</div>
+          <div class="section-tab" onclick="switchSectionTab(this,'tab-history')">TRADE HISTORY</div>
+        </div>
+
+        <!-- POSITIONS TAB -->
+        <div class="tab-panel active" id="tab-positions">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Symbol</th><th>Side</th><th>Volume</th><th>Open Price</th>
+                  <th>Current</th><th>P&L</th><th>SL / TP</th><th>Opened</th><th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="color:var(--text-white);font-weight:600">BTC/USD</td>
+                  <td><span class="status-badge sb-buy">BUY</span></td>
+                  <td>0.5 lot</td>
+                  <td style="font-family:var(--font-mono)">66,800.00</td>
+                  <td style="font-family:var(--font-mono);color:var(--text-white)">67,241.80</td>
+                  <td class="up" style="font-family:var(--font-mono);font-weight:700">+$441.80</td>
+                  <td style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim)">65,500 / 68,500</td>
+                  <td style="color:var(--text-dim)">09:14 AM</td>
+                  <td><button class="close-btn" onclick="closePosition(this,'BTC/USD')">✕ Close</button></td>
+                </tr>
+                <tr>
+                  <td style="color:var(--text-white);font-weight:600">EUR/USD</td>
+                  <td><span class="status-badge sb-buy">BUY</span></td>
+                  <td>1.0 lot</td>
+                  <td style="font-family:var(--font-mono)">1.0820</td>
+                  <td style="font-family:var(--font-mono);color:var(--text-white)">1.0842</td>
+                  <td class="up" style="font-family:var(--font-mono);font-weight:700">+$220.00</td>
+                  <td style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim)">1.0780 / 1.0920</td>
+                  <td style="color:var(--text-dim)">08:30 AM</td>
+                  <td><button class="close-btn" onclick="closePosition(this,'EUR/USD')">✕ Close</button></td>
+                </tr>
+                <tr>
+                  <td style="color:var(--text-white);font-weight:600">XAU/USD</td>
+                  <td><span class="status-badge sb-sell">SELL</span></td>
+                  <td>0.2 lot</td>
+                  <td style="font-family:var(--font-mono)">2,325.00</td>
+                  <td style="font-family:var(--font-mono);color:var(--text-white)">2,318.40</td>
+                  <td class="up" style="font-family:var(--font-mono);font-weight:700">+$132.00</td>
+                  <td style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim)">2,340 / 2,290</td>
+                  <td style="color:var(--text-dim)">Yesterday</td>
+                  <td><button class="close-btn" onclick="closePosition(this,'XAU/USD')">✕ Close</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ORDERS TAB -->
+        <div class="tab-panel" id="tab-orders">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Symbol</th><th>Type</th><th>Side</th><th>Volume</th><th>Target Price</th><th>Current</th><th>Placed</th><th>Action</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="color:var(--text-white);font-weight:600">SOL/USD</td>
+                  <td style="font-family:var(--font-mono);font-size:11px">LIMIT</td>
+                  <td><span class="status-badge sb-buy">BUY</span></td>
+                  <td>2.0 lot</td>
+                  <td style="font-family:var(--font-mono)">175.00</td>
+                  <td style="font-family:var(--font-mono)">182.60</td>
+                  <td style="color:var(--text-dim)">10:05 AM</td>
+                  <td><button class="close-btn" onclick="cancelOrder(this)">✕ Cancel</button></td>
+                </tr>
+                <tr>
+                  <td style="color:var(--text-white);font-weight:600">ETH/USD</td>
+                  <td style="font-family:var(--font-mono);font-size:11px">STOP</td>
+                  <td><span class="status-badge sb-sell">SELL</span></td>
+                  <td>0.8 lot</td>
+                  <td style="font-family:var(--font-mono)">3,600.00</td>
+                  <td style="font-family:var(--font-mono)">3,489.20</td>
+                  <td style="color:var(--text-dim)">09:48 AM</td>
+                  <td><button class="close-btn" onclick="cancelOrder(this)">✕ Cancel</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- HISTORY TAB -->
+        <div class="tab-panel" id="tab-history">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Symbol</th><th>Side</th><th>Volume</th><th>Open</th><th>Close</th><th>P&L</th><th>Date</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="color:var(--text-white);font-weight:600">BTC/USD</td>
+                  <td><span class="status-badge sb-buy">BUY</span></td>
+                  <td>0.3 lot</td>
+                  <td style="font-family:var(--font-mono)">64,200</td>
+                  <td style="font-family:var(--font-mono)">66,100</td>
+                  <td class="up" style="font-family:var(--font-mono);font-weight:700">+$570.00</td>
+                  <td style="color:var(--text-dim)">Mar 08</td>
+                </tr>
+                <tr>
+                  <td style="color:var(--text-white);font-weight:600">EUR/USD</td>
+                  <td><span class="status-badge sb-sell">SELL</span></td>
+                  <td>1.0 lot</td>
+                  <td style="font-family:var(--font-mono)">1.0890</td>
+                  <td style="font-family:var(--font-mono)">1.0920</td>
+                  <td class="down" style="font-family:var(--font-mono);font-weight:700">−$300.00</td>
+                  <td style="color:var(--text-dim)">Mar 07</td>
+                </tr>
+                <tr>
+                  <td style="color:var(--text-white);font-weight:600">ETH/USD</td>
+                  <td><span class="status-badge sb-buy">BUY</span></td>
+                  <td>1.5 lot</td>
+                  <td style="font-family:var(--font-mono)">3,200</td>
+                  <td style="font-family:var(--font-mono)">3,489</td>
+                  <td class="up" style="font-family:var(--font-mono);font-weight:700">+$433.50</td>
+                  <td style="color:var(--text-dim)">Mar 06</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- end main -->
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ════════════════════════════════════════════
+    // CHART.JS SETUP
+    //
+    // We create a line chart showing price over time.
+    // Steps:
+    // 1. Get the <canvas> element
+    // 2. Get its 2D drawing context
+    // 3. new Chart(context, config) creates the chart
+    // ════════════════════════════════════════════
+
+    // Generate fake price data for the chart
+    // In a real app, this comes from an API (Day 3!)
+    function generateChartData(basePrice, points = 60) {
+      const data = [];
+      let price = basePrice;
+      for (let i = 0; i < points; i++) {
+        // Random walk: each point varies slightly from the previous
+        price = price * (1 + (Math.random() - 0.48) * 0.005);
+        data.push(parseFloat(price.toFixed(2)));
+      }
+      return data;
+    }
+
+    // Generate time labels (last 60 hours)
+    function generateLabels(count = 60) {
+      const labels = [];
+      const now = new Date();
+      for (let i = count - 1; i >= 0; i--) {
+        const d = new Date(now - i * 60 * 60 * 1000); // subtract i hours
+        labels.push(d.getHours() + ':00');
+      }
+      return labels;
+    }
+
+    // Chart.js configuration object
+    // This is where you control everything about the chart's appearance
+    const ctx = document.getElementById('mainChart').getContext('2d');
+
+    const chartData = generateChartData(67241);
+    const chartLabels = generateLabels();
+
+    // Gradient fill under the line
+    // We create it using the canvas 2D API
+    const gradient = ctx.createLinearGradient(0, 0, 0, 220);
+    gradient.addColorStop(0, 'rgba(0, 229, 255, 0.15)');
+    gradient.addColorStop(1, 'rgba(0, 229, 255, 0)');
+
+    const mainChart = new Chart(ctx, {
+      type: 'line',
+
+      data: {
+        labels: chartLabels,
+        datasets: [{
+          label: 'Price',
+          data: chartData,
+          borderColor: '#00e5ff',    // line color
+          borderWidth: 1.5,
+          backgroundColor: gradient, // fill under line
+          fill: true,
+          tension: 0.3,              // curve smoothness (0=straight, 1=very curved)
+          pointRadius: 0,            // hide dots at each data point
+          pointHoverRadius: 4,       // show dot on hover
+          pointHoverBackgroundColor: '#00e5ff',
+        }]
+      },
+
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+
+        // Remove default padding
+        layout: { padding: { top: 5, bottom: 0 } },
+
+        plugins: {
+          legend: { display: false }, // hide the legend
+
+          // Tooltip — shows when hovering
+          tooltip: {
+            mode: 'index',
+            intersect: false,
+            backgroundColor: '#111922',
+            borderColor: '#2a4060',
+            borderWidth: 1,
+            titleColor: '#7a9bbf',
+            bodyColor: '#eef4ff',
+            titleFont: { family: 'Space Mono', size: 10 },
+            bodyFont: { family: 'Space Mono', size: 12 },
+            callbacks: {
+              // Format the price with $ and commas
+              label: function(context) {
+                return ' $' + context.parsed.y.toLocaleString('en-US', { minimumFractionDigits: 2 });
+              }
+            }
+          }
+        },
+
+        scales: {
+          x: {
+            grid: { color: 'rgba(28, 45, 63, 0.5)' }, // faint grid lines
+            ticks: {
+              color: '#3d5a78',
+              font: { family: 'Space Mono', size: 9 },
+              maxTicksLimit: 8, // max number of x-axis labels
+            }
+          },
+          y: {
+            position: 'right', // price axis on the right (like TradingView)
+            grid: { color: 'rgba(28, 45, 63, 0.5)' },
+            ticks: {
+              color: '#3d5a78',
+              font: { family: 'Space Mono', size: 9 },
+              // Format with commas
+              callback: function(value) {
+                return value.toLocaleString('en-US', { minimumFractionDigits: 0 });
+              }
+            }
+          }
+        },
+
+        // Performance: disable animations for live updates
+        animation: { duration: 300 },
+        hover: { mode: 'index', intersect: false },
+      }
+    });
+
+    // ════════════════════════════════════════════
+    // LIVE CHART UPDATES
+    // Every 2 seconds, add a new price point
+    // and remove the oldest one (shift).
+    // ════════════════════════════════════════════
+    setInterval(function() {
+      const lastPrice = mainChart.data.datasets[0].data.slice(-1)[0];
+      const newPrice = lastPrice * (1 + (Math.random() - 0.5) * 0.003);
+
+      // Remove first item, add new item at end
+      mainChart.data.datasets[0].data.shift();
+      mainChart.data.datasets[0].data.push(parseFloat(newPrice.toFixed(2)));
+
+      mainChart.data.labels.shift();
+      const now = new Date();
+      mainChart.data.labels.push(now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0'));
+
+      // Update without full re-animation
+      mainChart.update('none');
+
+      // Also update the displayed price
+      document.getElementById('chart-price').textContent = newPrice.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+    }, 2000);
+
+    // ════════════════════════════════════════════
+    // INSTRUMENT SWITCHER
+    // When user clicks an instrument tab, reload
+    // chart with data for that instrument.
+    // ════════════════════════════════════════════
+    function switchInstrument(tabEl, symbol, price) {
+      // Update active tab
+      document.querySelectorAll('.inst-tab').forEach(t => t.classList.remove('active'));
+      tabEl.classList.add('active');
+
+      // Update order form instrument display
+      document.getElementById('order-instrument').textContent = symbol;
+      document.getElementById('order-submit').textContent = (currentSide === 'buy' ? 'BUY ' : 'SELL ') + symbol;
+
+      // Update chart price display
+      document.getElementById('chart-price').textContent = price.toLocaleString('en-US', {minimumFractionDigits:2});
+
+      // Reload chart data for this instrument
+      const newData = generateChartData(price);
+      mainChart.data.datasets[0].data = newData;
+      mainChart.data.labels = generateLabels();
+      mainChart.update();
+
+      // Update ask/bid prices
+      document.getElementById('ask-price').textContent = (price * 1.0001).toFixed(price < 10 ? 4 : 0);
+      document.getElementById('bid-price').textContent = (price * 0.9999).toFixed(price < 10 ? 4 : 0);
+    }
+
+    // ════════════════════════════════════════════
+    // TIMEFRAME SWITCHER
+    // ════════════════════════════════════════════
+    function switchTF(btn, tf) {
+      document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      // In a real app, we'd fetch different data for each timeframe
+      // For now just regenerate random data
+      const lastPrice = mainChart.data.datasets[0].data.slice(-1)[0];
+      mainChart.data.datasets[0].data = generateChartData(lastPrice);
+      mainChart.update();
+      showToast('Switched to ' + tf.toUpperCase() + ' chart');
+    }
+
+    // ════════════════════════════════════════════
+    // ORDER FORM LOGIC
+    // ════════════════════════════════════════════
+    let currentSide = 'buy';
+    let currentOrderType = 'Market';
+
+    function setSide(side) {
+      currentSide = side;
+      document.getElementById('side-buy').classList.toggle('active', side === 'buy');
+      document.getElementById('side-sell').classList.toggle('active', side === 'sell');
+
+      const btn = document.getElementById('order-submit');
+      btn.className = 'order-submit ' + side + '-btn';
+      const symbol = document.getElementById('order-instrument').textContent;
+      btn.textContent = side.toUpperCase() + ' ' + symbol;
+    }
+
+    function setOrderType(btn, type) {
+      currentOrderType = type;
+      document.querySelectorAll('.ot-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function updateLeverage(val) {
+      document.getElementById('leverage-display').textContent = '×' + val;
+      // Update estimated margin
+      const vol = parseFloat(document.getElementById('order-volume').value) || 0.1;
+      const price = parseFloat(mainChart.data.datasets[0].data.slice(-1)[0]);
+      const margin = (price * vol * 100) / val;
+      document.getElementById('est-margin').textContent = '$' + margin.toFixed(2);
+    }
+
+    function placeOrder() {
+      const vol    = document.getElementById('order-volume').value;
+      const symbol = document.getElementById('order-instrument').textContent;
+      const side   = currentSide.toUpperCase();
+      showToast(`✓ ${side} ${vol} lot ${symbol} @ market — Order placed!`);
+    }
+
+    // ════════════════════════════════════════════
+    // SECTION TABS (Positions / Orders / History)
+    // ════════════════════════════════════════════
+    function switchSectionTab(tab, panelId) {
+      document.querySelectorAll('.section-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById(panelId).classList.add('active');
+    }
+
+    // ════════════════════════════════════════════
+    // CLOSE / CANCEL ACTIONS
+    // ════════════════════════════════════════════
+    function closePosition(btn, symbol) {
+      const row = btn.closest('tr');
+      row.style.transition = 'opacity .3s, transform .3s';
+      row.style.opacity = '0';
+      row.style.transform = 'translateX(20px)';
+      setTimeout(() => row.remove(), 300);
+      showToast('✓ ' + symbol + ' position closed');
+    }
+
+    function cancelOrder(btn) {
+      const row = btn.closest('tr');
+      row.style.transition = 'opacity .3s';
+      row.style.opacity = '0';
+      setTimeout(() => row.remove(), 300);
+      showToast('✓ Order cancelled');
+    }
+
+    // ════════════════════════════════════════════
+    // WATCHLIST SPARKLINES
+    // Draw tiny bar charts using div elements.
+    // Each bar height represents a random price.
+    // ════════════════════════════════════════════
+    function drawSparkline(containerId, color) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = '';
+      const heights = Array.from({length: 10}, () => Math.random() * 20 + 4);
+      heights.forEach(h => {
+        const bar = document.createElement('div');
+        bar.className = 'spark-bar';
+        bar.style.height = h + 'px';
+        bar.style.background = color;
+        container.appendChild(bar);
+      });
+    }
+
+    // Draw sparklines for each watchlist item
+    drawSparkline('spark-btc', 'var(--cyan)');
+    drawSparkline('spark-eth', 'var(--cyan)');
+    drawSparkline('spark-eur', 'var(--green)');
+    drawSparkline('spark-gbp', 'var(--red)');
+    drawSparkline('spark-xau', 'var(--gold)');
+
+    // ════════════════════════════════════════════
+    // LIVE WATCHLIST PRICE UPDATES
+    // ════════════════════════════════════════════
+    const watchlistPrices = {
+      'wl-btc': { price: 67241, decimals: 0 },
+      'wl-eth': { price: 3489,  decimals: 0 },
+      'wl-eur': { price: 1.0842, decimals: 4 },
+      'wl-gbp': { price: 1.2715, decimals: 4 },
+      'wl-xau': { price: 2318,  decimals: 0 },
+    };
+
+    setInterval(function() {
+      Object.keys(watchlistPrices).forEach(id => {
+        const item = watchlistPrices[id];
+        item.price = item.price * (1 + (Math.random() - 0.5) * 0.002);
+        const el = document.getElementById(id);
+        if (el) {
+          el.textContent = item.price.toFixed(item.decimals);
+          // Flash color on update
+          el.style.transition = 'color .2s';
+          el.style.color = Math.random() > 0.5 ? 'var(--green)' : 'var(--red)';
+          setTimeout(() => el.style.color = '', 400);
+        }
+      });
+    }, 2500);
+
+    // ════════════════════════════════════════════
+    // READ USER DATA FROM LOCALSTORAGE
+    // If user registered, show their name.
+    // localStorage.getItem returns null if not found.
+    // ════════════════════════════════════════════
+    const storedUser = localStorage.getItem('user');
+    if (storedUser) {
+      const user = JSON.parse(storedUser);
+      const initials = (user.firstName[0] + user.lastName[0]).toUpperCase();
+      document.getElementById('user-avatar').textContent = initials;
+      document.getElementById('sidebar-name').textContent = user.firstName + ' ' + user.lastName;
+    }
+
+    // ════════════════════════════════════════════
+    // TOAST NOTIFICATION
+    // ════════════════════════════════════════════
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+  </script>
+</body>
+</html>

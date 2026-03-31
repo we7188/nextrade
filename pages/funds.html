@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<!--
+  ╔══════════════════════════════════════════════════════════╗
+  ║  NEXTRADE — DAY 4: FUNDS (Deposit & Withdraw)           ║
+  ║  File: pages/funds.html                                 ║
+  ╚══════════════════════════════════════════════════════════╝
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NexTrade — Funds</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-darkest:#06080c; --bg-dark:#0c1018; --bg-card:#111922; --bg-hover:#1a2535;
+      --border:#1c2d3f; --border-light:#2a4060;
+      --text-white:#eef4ff; --text-mid:#7a9bbf; --text-dim:#3d5a78;
+      --cyan:#00e5ff; --cyan-glow:rgba(0,229,255,0.12);
+      --green:#00ff88; --green-glow:rgba(0,255,136,0.1);
+      --red:#ff4560; --gold:#ffb830;
+      --font-display:'Syne',sans-serif; --font-body:'DM Sans',sans-serif; --font-mono:'Space Mono',monospace;
+      --transition:all 0.2s ease; --radius-sm:6px; --radius-md:10px; --radius-lg:16px;
+      --sidebar-w:220px;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:var(--bg-darkest);color:var(--text-white);font-family:var(--font-body);font-size:14px;}
+    ul{list-style:none;} a{text-decoration:none;color:inherit;}
+    ::-webkit-scrollbar{width:4px;} ::-webkit-scrollbar-track{background:transparent;} ::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:99px;}
+    body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.015) 2px,rgba(0,0,0,0.015) 4px);pointer-events:none;z-index:9999;}
+
+    /* TOPBAR */
+    .topbar{position:fixed;top:0;left:0;right:0;height:54px;background:var(--bg-dark);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 20px;z-index:200;}
+    .logo{font-family:var(--font-display);font-size:18px;font-weight:800;} .logo span{color:var(--cyan);}
+    .user-avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),#0088aa);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:13px;font-weight:800;color:#000;cursor:pointer;}
+
+    /* SIDEBAR */
+    .sidebar{position:fixed;top:54px;left:0;bottom:0;width:var(--sidebar-w);background:var(--bg-dark);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;z-index:100;}
+    .sidebar-section{padding:16px 12px 8px;}
+    .sidebar-label{font-family:var(--font-mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);padding:0 8px;margin-bottom:6px;}
+    .nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--radius-sm);cursor:pointer;transition:var(--transition);color:var(--text-mid);font-size:13px;}
+    .nav-item:hover{background:var(--bg-hover);color:var(--text-white);}
+    .nav-item.active{background:var(--cyan-glow);color:var(--cyan);border:1px solid rgba(0,229,255,0.15);}
+    .nav-icon{font-size:15px;width:20px;text-align:center;}
+    .sidebar-sep{height:1px;background:var(--border);margin:8px 12px;}
+    .sidebar-bottom{margin-top:auto;padding:12px;border-top:1px solid var(--border);}
+    .account-info{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;}
+    .account-name{font-weight:600;font-size:13px;color:var(--text-white);margin-bottom:2px;}
+    .account-type{font-family:var(--font-mono);font-size:9px;color:var(--cyan);letter-spacing:1px;text-transform:uppercase;}
+
+    /* MAIN */
+    .main{margin-left:var(--sidebar-w);margin-top:54px;min-height:calc(100vh - 54px);padding:24px;overflow-y:auto;}
+
+    /* PAGE HEADER */
+    .page-header{margin-bottom:24px;}
+    .page-label{font-family:var(--font-mono);font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--cyan);margin-bottom:6px;}
+    .page-title{font-family:var(--font-display);font-size:28px;font-weight:800;letter-spacing:-1px;}
+
+    /* BALANCE CARDS */
+    .balance-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+    .bal-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md);padding:20px;}
+    .bal-label{font-family:var(--font-mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px;}
+    .bal-value{font-family:var(--font-display);font-size:26px;font-weight:800;letter-spacing:-1px;margin-bottom:4px;}
+    .bal-sub{font-family:var(--font-mono);font-size:10px;color:var(--text-dim);}
+    .up{color:var(--green);} .down{color:var(--red);}
+
+    /* MAIN GRID */
+    .funds-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;}
+
+    /* CARD */
+    .card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md);}
+    .card-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+    .card-title{font-family:var(--font-display);font-size:15px;font-weight:700;}
+    .card-body{padding:18px;}
+
+    /* PAYMENT METHOD SELECTOR */
+    .method-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:18px;}
+    .method-card{background:var(--bg-darkest);border:2px solid var(--border);border-radius:var(--radius-md);padding:14px;text-align:center;cursor:pointer;transition:var(--transition);}
+    .method-card:hover{border-color:var(--border-light);}
+    .method-card.selected{border-color:var(--cyan);background:var(--cyan-glow);}
+    .method-icon{font-size:24px;margin-bottom:6px;}
+    .method-name{font-family:var(--font-display);font-size:12px;font-weight:700;color:var(--text-white);}
+    .method-sub{font-size:10px;color:var(--text-dim);margin-top:2px;}
+
+    /* FORM */
+    .form-group{margin-bottom:14px;}
+    .form-label{display:block;font-family:var(--font-mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);margin-bottom:5px;}
+    input[type="text"],input[type="number"],input[type="email"],select{width:100%;background:var(--bg-darkest);border:1px solid var(--border);color:var(--text-white);padding:10px 13px;border-radius:var(--radius-sm);font-family:var(--font-body);font-size:14px;outline:none;transition:border-color .2s;}
+    input:focus,select:focus{border-color:var(--cyan);}
+    input::placeholder{color:var(--text-dim);}
+
+    /* AMOUNT SHORTCUTS */
+    .amount-shortcuts{display:flex;gap:6px;margin-top:6px;}
+    .amt-btn{padding:5px 12px;background:var(--bg-hover);border:1px solid var(--border);border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:10px;color:var(--text-mid);cursor:pointer;transition:var(--transition);}
+    .amt-btn:hover{border-color:var(--cyan);color:var(--cyan);}
+
+    /* SUBMIT BTN */
+    .submit-btn{width:100%;padding:13px;border:none;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:var(--transition);margin-top:4px;}
+    .btn-deposit{background:var(--cyan);color:#000;}
+    .btn-deposit:hover{background:#33eeff;transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,229,255,.25);}
+    .btn-withdraw{background:var(--green);color:#000;}
+    .btn-withdraw:hover{background:#33ffaa;transform:translateY(-1px);}
+
+    /* PORTFOLIO ALLOCATION */
+    .allocation-list{display:flex;flex-direction:column;gap:12px;}
+    .alloc-item{display:flex;align-items:center;gap:12px;}
+    .alloc-name{font-family:var(--font-mono);font-size:11px;color:var(--text-white);width:70px;flex-shrink:0;}
+    .alloc-bar-wrap{flex:1;height:6px;background:var(--border);border-radius:99px;overflow:hidden;}
+    .alloc-bar{height:100%;border-radius:99px;transition:width .6s ease;}
+    .alloc-pct{font-family:var(--font-mono);font-size:10px;color:var(--text-dim);width:36px;text-align:right;flex-shrink:0;}
+    .alloc-val{font-family:var(--font-mono);font-size:10px;color:var(--text-mid);width:70px;text-align:right;flex-shrink:0;}
+
+    /* TRANSACTION TABLE */
+    .table-wrap{overflow-x:auto;}
+    table{width:100%;border-collapse:collapse;}
+    thead th{font-family:var(--font-mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);padding:10px 14px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap;}
+    tbody tr{border-bottom:1px solid var(--border);transition:background .15s;cursor:pointer;}
+    tbody tr:hover{background:var(--bg-hover);}
+    tbody tr:last-child{border-bottom:none;}
+    tbody td{padding:12px 14px;font-size:13px;color:var(--text-mid);white-space:nowrap;}
+    .status-badge{padding:3px 8px;border-radius:99px;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:1px;}
+    .sb-complete{background:rgba(0,255,136,0.1);color:var(--green);}
+    .sb-pending{background:rgba(255,184,48,0.1);color:var(--gold);}
+    .sb-failed{background:rgba(255,69,96,0.1);color:var(--red);}
+
+    /* DOWNLOAD BUTTONS */
+    .doc-btns{display:flex;gap:10px;flex-wrap:wrap;}
+    .doc-btn{display:flex;align-items:center;gap:8px;padding:10px 16px;background:var(--bg-darkest);border:1px solid var(--border);border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:10px;color:var(--text-mid);cursor:pointer;transition:var(--transition);}
+    .doc-btn:hover{border-color:var(--cyan);color:var(--cyan);}
+
+    /* TOAST */
+    .toast{position:fixed;bottom:24px;right:24px;background:var(--bg-card);border:1px solid var(--green);border-radius:var(--radius-md);padding:14px 20px;font-family:var(--font-mono);font-size:12px;color:var(--green);z-index:9998;transform:translateY(80px);opacity:0;transition:all .3s;pointer-events:none;}
+    .toast.show{transform:translateY(0);opacity:1;}
+
+    @media(max-width:900px){.funds-grid{grid-template-columns:1fr;}.balance-row{grid-template-columns:1fr 1fr;}}
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <a href="../index.html"><div class="logo">Nex<span>Trade</span></div></a>
+    <div class="user-avatar" id="user-avatar">NT</div>
+  </div>
+
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Trading</div>
+      <a href="dashboard.html"><div class="nav-item"><span class="nav-icon">📊</span> Dashboard</div></a>
+      <a href="markets.html"><div class="nav-item"><span class="nav-icon">📈</span> Markets</div></a>
+      <div class="nav-item" onclick="showToast('Orders — coming soon!')"><span class="nav-icon">⚡</span> Orders</div>
+    </div>
+    <div class="sidebar-sep"></div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Account</div>
+      <div class="nav-item active"><span class="nav-icon">💰</span> Funds</div>
+      <a href="research.html"><div class="nav-item"><span class="nav-icon">📰</span> Research</div></a>
+      <div class="nav-item" onclick="showToast('Security coming soon!')"><span class="nav-icon">🔐</span> Security</div>
+    </div>
+    <div class="sidebar-sep"></div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Admin</div>
+      <a href="admin.html"><div class="nav-item"><span class="nav-icon">🛠️</span> Admin Panel</div></a>
+    </div>
+    <div class="sidebar-bottom">
+      <div class="account-info">
+        <div class="account-name" id="sidebar-name">NexTrade User</div>
+        <div class="account-type">PRO ACCOUNT</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <div class="page-header">
+      <div class="page-label">Account</div>
+      <div class="page-title">Funds Management</div>
+    </div>
+
+    <!-- BALANCE CARDS -->
+    <div class="balance-row">
+      <div class="bal-card" style="border-top:2px solid var(--cyan)">
+        <div class="bal-label">Total Balance</div>
+        <div class="bal-value">$24,810</div>
+        <div class="bal-sub up">▲ +5.24% this month</div>
+      </div>
+      <div class="bal-card" style="border-top:2px solid var(--green)">
+        <div class="bal-label">Available</div>
+        <div class="bal-value" style="color:var(--green)">$16,372</div>
+        <div class="bal-sub">Free to trade or withdraw</div>
+      </div>
+      <div class="bal-card" style="border-top:2px solid var(--gold)">
+        <div class="bal-label">In Positions</div>
+        <div class="bal-value" style="color:var(--gold)">$8,438</div>
+        <div class="bal-sub">Margin used in open trades</div>
+      </div>
+      <div class="bal-card" style="border-top:2px solid var(--red)">
+        <div class="bal-label">Unrealized P&L</div>
+        <div class="bal-value up">+$842</div>
+        <div class="bal-sub up">▲ +3.51% open positions</div>
+      </div>
+    </div>
+
+    <!-- DEPOSIT + WITHDRAW -->
+    <div class="funds-grid">
+
+      <!-- DEPOSIT -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">💳 Deposit Funds</div>
+          <div style="font-family:var(--font-mono);font-size:10px;color:var(--green);">● Instant</div>
+        </div>
+        <div class="card-body">
+          <div style="margin-bottom:14px;font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">SELECT PAYMENT METHOD</div>
+          <div class="method-grid">
+            <div class="method-card selected" onclick="selectMethod(this)">
+              <div class="method-icon">🏦</div>
+              <div class="method-name">Bank Wire</div>
+              <div class="method-sub">2-5 business days</div>
+            </div>
+            <div class="method-card" onclick="selectMethod(this)">
+              <div class="method-icon">💳</div>
+              <div class="method-name">Card</div>
+              <div class="method-sub">Instant</div>
+            </div>
+            <div class="method-card" onclick="selectMethod(this)">
+              <div class="method-icon">₿</div>
+              <div class="method-name">Crypto</div>
+              <div class="method-sub">~30 minutes</div>
+            </div>
+            <div class="method-card" onclick="selectMethod(this)">
+              <div class="method-icon">📱</div>
+              <div class="method-name">M-Pesa</div>
+              <div class="method-sub">Instant · Kenya</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Amount (USD)</label>
+            <input type="number" id="deposit-amount" placeholder="Enter amount" min="10">
+            <div class="amount-shortcuts">
+              <div class="amt-btn" onclick="setAmount('deposit-amount',100)">$100</div>
+              <div class="amt-btn" onclick="setAmount('deposit-amount',500)">$500</div>
+              <div class="amt-btn" onclick="setAmount('deposit-amount',1000)">$1K</div>
+              <div class="amt-btn" onclick="setAmount('deposit-amount',5000)">$5K</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Currency</label>
+            <select>
+              <option>USD — US Dollar</option>
+              <option>EUR — Euro</option>
+              <option>GBP — British Pound</option>
+              <option>KES — Kenyan Shilling</option>
+            </select>
+          </div>
+
+          <button class="submit-btn btn-deposit" onclick="handleDeposit()">
+            DEPOSIT FUNDS →
+          </button>
+        </div>
+      </div>
+
+      <!-- WITHDRAW -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🏧 Withdraw Funds</div>
+          <div style="font-family:var(--font-mono);font-size:10px;color:var(--gold);">⚠ 2FA Required</div>
+        </div>
+        <div class="card-body">
+          <div style="margin-bottom:14px;font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">WITHDRAWAL METHOD</div>
+          <div class="method-grid">
+            <div class="method-card selected" onclick="selectMethod(this)">
+              <div class="method-icon">🏦</div>
+              <div class="method-name">Bank Account</div>
+              <div class="method-sub">2-5 days</div>
+            </div>
+            <div class="method-card" onclick="selectMethod(this)">
+              <div class="method-icon">💳</div>
+              <div class="method-name">Card Refund</div>
+              <div class="method-sub">1-3 days</div>
+            </div>
+            <div class="method-card" onclick="selectMethod(this)">
+              <div class="method-icon">₿</div>
+              <div class="method-name">Crypto</div>
+              <div class="method-sub">~2 hours</div>
+            </div>
+            <div class="method-card" onclick="selectMethod(this)">
+              <div class="method-icon">📱</div>
+              <div class="method-name">M-Pesa</div>
+              <div class="method-sub">Instant</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Amount (USD)</label>
+            <input type="number" id="withdraw-amount" placeholder="Min. $10">
+            <div class="amount-shortcuts">
+              <div class="amt-btn" onclick="setAmount('withdraw-amount',100)">$100</div>
+              <div class="amt-btn" onclick="setAmount('withdraw-amount',500)">$500</div>
+              <div class="amt-btn" onclick="setAmount('withdraw-amount',1000)">$1K</div>
+              <div class="amt-btn" onclick="setAmount('withdraw-amount',16372)">MAX</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Bank / Wallet Address</label>
+            <input type="text" placeholder="IBAN, account number, or wallet address">
+          </div>
+
+          <button class="submit-btn btn-withdraw" onclick="handleWithdraw()">
+            WITHDRAW FUNDS →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PORTFOLIO ALLOCATION + DOCUMENTS -->
+    <div class="funds-grid" style="margin-bottom:24px;">
+
+      <!-- ALLOCATION -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📊 Portfolio Allocation</div>
+        </div>
+        <div class="card-body">
+          <div class="allocation-list">
+            <div class="alloc-item">
+              <div class="alloc-name" style="color:var(--cyan)">BTC/USD</div>
+              <div class="alloc-bar-wrap"><div class="alloc-bar" style="width:42%;background:var(--cyan)"></div></div>
+              <div class="alloc-pct">42%</div>
+              <div class="alloc-val">$10,420</div>
+            </div>
+            <div class="alloc-item">
+              <div class="alloc-name" style="color:var(--green)">ETH/USD</div>
+              <div class="alloc-bar-wrap"><div class="alloc-bar" style="width:28%;background:var(--green)"></div></div>
+              <div class="alloc-pct">28%</div>
+              <div class="alloc-val">$6,947</div>
+            </div>
+            <div class="alloc-item">
+              <div class="alloc-name" style="color:var(--gold)">EUR/USD</div>
+              <div class="alloc-bar-wrap"><div class="alloc-bar" style="width:18%;background:var(--gold)"></div></div>
+              <div class="alloc-pct">18%</div>
+              <div class="alloc-val">$4,466</div>
+            </div>
+            <div class="alloc-item">
+              <div class="alloc-name" style="color:var(--red)">XAU/USD</div>
+              <div class="alloc-bar-wrap"><div class="alloc-bar" style="width:8%;background:var(--red)"></div></div>
+              <div class="alloc-pct">8%</div>
+              <div class="alloc-val">$1,985</div>
+            </div>
+            <div class="alloc-item">
+              <div class="alloc-name" style="color:var(--text-dim)">Cash</div>
+              <div class="alloc-bar-wrap"><div class="alloc-bar" style="width:4%;background:var(--text-dim)"></div></div>
+              <div class="alloc-pct">4%</div>
+              <div class="alloc-val">$992</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DOCUMENTS -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📄 Documents & Reports</div>
+        </div>
+        <div class="card-body">
+          <p style="font-size:13px;color:var(--text-mid);margin-bottom:20px;line-height:1.6;">
+            Download your account statements, tax reports, and trade history for record keeping or tax filing purposes.
+          </p>
+          <div class="doc-btns" style="flex-direction:column;gap:10px;">
+            <div class="doc-btn" onclick="showToast('📄 Statement downloaded!')">
+              📊 &nbsp; Monthly Statement — March 2026
+            </div>
+            <div class="doc-btn" onclick="showToast('📄 Tax report downloaded!')">
+              🧾 &nbsp; Annual Tax Report — 2025
+            </div>
+            <div class="doc-btn" onclick="showToast('📄 Trade history downloaded!')">
+              📋 &nbsp; Full Trade History (CSV)
+            </div>
+            <div class="doc-btn" onclick="showToast('📄 Account summary downloaded!')">
+              💼 &nbsp; Account Summary PDF
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRANSACTION HISTORY -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🕐 Transaction History</div>
+        <div style="display:flex;gap:8px;">
+          <div class="doc-btn" onclick="showToast('Exported!')">Export CSV</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Type</th><th>Method</th><th>Amount</th><th>Status</th><th>Reference</th></tr>
+          </thead>
+          <tbody>
+            <tr><td style="color:var(--text-dim)">Mar 10, 2026</td><td style="color:var(--green)">Deposit</td><td>Bank Wire</td><td style="color:var(--green);font-family:var(--font-mono)">+$5,000.00</td><td><span class="status-badge sb-complete">COMPLETE</span></td><td style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim)">TXN-2024-0310</td></tr>
+            <tr><td style="color:var(--text-dim)">Mar 08, 2026</td><td style="color:var(--red)">Withdrawal</td><td>Crypto (BTC)</td><td style="color:var(--red);font-family:var(--font-mono)">−$1,200.00</td><td><span class="status-badge sb-complete">COMPLETE</span></td><td style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim)">TXN-2024-0308</td></tr>
+            <tr><td style="color:var(--text-dim)">Mar 05, 2026</td><td style="color:var(--green)">Deposit</td><td>Credit Card</td><td style="color:var(--green);font-family:var(--font-mono)">+$2,000.00</td><td><span class="status-badge sb-complete">COMPLETE</span></td><td style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim)">TXN-2024-0305</td></tr>
+            <tr><td style="color:var(--text-dim)">Mar 02, 2026</td><td style="color:var(--red)">Withdrawal</td><td>M-Pesa</td><td style="color:var(--red);font-family:var(--font-mono)">−$500.00</td><td><span class="status-badge sb-pending">PENDING</span></td><td style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim)">TXN-2024-0302</td></tr>
+            <tr><td style="color:var(--text-dim)">Feb 28, 2026</td><td style="color:var(--green)">Deposit</td><td>Bank Wire</td><td style="color:var(--green);font-family:var(--font-mono)">+$10,000.00</td><td><span class="status-badge sb-complete">COMPLETE</span></td><td style="font-family:var(--font-mono);font-size:11px;color:var(--text-dim)">TXN-2024-0228</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Load user
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    if (user.firstName) {
+      document.getElementById('user-avatar').textContent = (user.firstName[0] + (user.lastName?.[0]||'')).toUpperCase();
+      document.getElementById('sidebar-name').textContent = user.firstName + ' ' + (user.lastName||'');
+    }
+
+    function selectMethod(el) {
+      el.closest('.method-grid').querySelectorAll('.method-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    function setAmount(inputId, amount) {
+      document.getElementById(inputId).value = amount;
+    }
+
+    function handleDeposit() {
+      const amount = document.getElementById('deposit-amount').value;
+      if (!amount || amount < 10) { showToast('⚠ Minimum deposit is $10'); return; }
+      showToast('✓ Deposit of $' + parseFloat(amount).toLocaleString() + ' initiated!');
+    }
+
+    function handleWithdraw() {
+      const amount = document.getElementById('withdraw-amount').value;
+      if (!amount || amount < 10) { showToast('⚠ Minimum withdrawal is $10'); return; }
+      if (amount > 16372) { showToast('⚠ Insufficient available balance'); return; }
+      showToast('✓ Withdrawal of $' + parseFloat(amount).toLocaleString() + ' submitted!');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3000);
+    }
+  </script>
+</body>
+</html>

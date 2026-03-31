@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<!--
+  ╔══════════════════════════════════════════════════════════╗
+  ║  NEXTRADE — AUTH PAGE (Firebase Edition)                ║
+  ║  File: pages/auth.html                                  ║
+  ║                                                         ║
+  ║  What you'll learn:                                     ║
+  ║  ✅ Firebase Authentication — real login/register       ║
+  ║  ✅ Firestore Database — saving user data               ║
+  ║  ✅ onAuthStateChanged — detecting login state          ║
+  ║  ✅ Error handling — showing friendly error messages    ║
+  ╚══════════════════════════════════════════════════════════╝
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NexTrade — Login / Register</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <!--
+    FIREBASE SDK
+    We use the "compat" version which works in plain HTML files
+    without needing a build tool like webpack.
+  -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+  <style>
+    :root {
+      --bg-darkest:#06080c; --bg-dark:#0c1018; --bg-card:#111922; --bg-hover:#1a2535;
+      --border:#1c2d3f; --border-light:#2a4060;
+      --text-white:#eef4ff; --text-mid:#7a9bbf; --text-dim:#3d5a78;
+      --cyan:#00e5ff; --cyan-glow:rgba(0,229,255,0.12);
+      --green:#00ff88; --red:#ff4560; --gold:#ffb830;
+      --font-display:'Syne',sans-serif; --font-body:'DM Sans',sans-serif; --font-mono:'Space Mono',monospace;
+      --transition:all 0.2s ease; --radius-sm:6px; --radius-md:10px;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:var(--bg-darkest);color:var(--text-white);font-family:var(--font-body);font-size:14px;min-height:100vh;display:flex;}
+    body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.015) 2px,rgba(0,0,0,0.015) 4px);pointer-events:none;z-index:9999;}
+
+    /* LEFT PROMO PANEL */
+    .promo{flex:1;background:linear-gradient(135deg,#06080c 0%,#0a1520 50%,#06080c 100%);display:flex;flex-direction:column;justify-content:center;padding:60px;position:relative;overflow:hidden;border-right:1px solid var(--border);}
+    .promo::before{content:'';position:absolute;top:-100px;right:-100px;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(0,229,255,0.06) 0%,transparent 70%);pointer-events:none;}
+    .promo-logo{font-family:var(--font-display);font-size:28px;font-weight:800;margin-bottom:48px;}
+    .promo-logo span{color:var(--cyan);}
+    .promo-title{font-family:var(--font-display);font-size:40px;font-weight:800;line-height:1.1;letter-spacing:-1.5px;margin-bottom:20px;}
+    .promo-title span{color:var(--cyan);}
+    .promo-desc{font-size:15px;color:var(--text-mid);line-height:1.7;max-width:400px;margin-bottom:40px;}
+    .promo-stats{display:flex;gap:32px;}
+    .stat{border-left:2px solid var(--cyan);padding-left:16px;}
+    .stat-val{font-family:var(--font-display);font-size:22px;font-weight:800;color:var(--cyan);}
+    .stat-label{font-size:12px;color:var(--text-dim);margin-top:2px;}
+
+    /* RIGHT FORM PANEL */
+    .form-panel{width:480px;display:flex;flex-direction:column;justify-content:center;padding:48px;background:var(--bg-dark);overflow-y:auto;}
+    .form-title{font-family:var(--font-display);font-size:26px;font-weight:800;letter-spacing:-1px;margin-bottom:6px;}
+    .form-sub{font-size:13px;color:var(--text-mid);margin-bottom:28px;}
+
+    /* TABS */
+    .tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--bg-darkest);border-radius:var(--radius-sm);padding:3px;margin-bottom:24px;}
+    .tab{padding:10px;text-align:center;border-radius:var(--radius-sm);cursor:pointer;font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--text-dim);transition:var(--transition);user-select:none;}
+    .tab.active{background:var(--bg-card);color:var(--cyan);box-shadow:0 1px 8px rgba(0,0,0,.3);}
+
+    /* FORM */
+    .form-group{margin-bottom:16px;}
+    .form-label{display:block;font-family:var(--font-mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);margin-bottom:5px;}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+    input[type="text"],input[type="email"],input[type="password"],select{width:100%;background:var(--bg-darkest);border:1px solid var(--border);color:var(--text-white);padding:11px 14px;border-radius:var(--radius-sm);font-family:var(--font-body);font-size:14px;outline:none;transition:border-color .2s;}
+    input:focus,select:focus{border-color:var(--cyan);}
+    input::placeholder{color:var(--text-dim);}
+
+    /* PASSWORD STRENGTH */
+    .strength-bar{height:3px;border-radius:99px;margin-top:6px;background:var(--border);overflow:hidden;}
+    .strength-fill{height:100%;border-radius:99px;transition:width .3s,background .3s;width:0%;}
+    .strength-text{font-family:var(--font-mono);font-size:9px;margin-top:4px;color:var(--text-dim);}
+
+    /* SUBMIT BTN */
+    .submit-btn{width:100%;padding:13px;border:none;border-radius:var(--radius-sm);background:var(--cyan);color:#000;font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:var(--transition);margin-top:8px;position:relative;}
+    .submit-btn:hover{background:#33eeff;transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,229,255,.25);}
+    .submit-btn:disabled{opacity:.6;cursor:not-allowed;transform:none;}
+
+    /* ERROR / SUCCESS */
+    .alert{padding:12px 14px;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:11px;margin-bottom:16px;display:none;}
+    .alert.show{display:block;}
+    .alert-error{background:rgba(255,69,96,0.1);border:1px solid rgba(255,69,96,0.3);color:var(--red);}
+    .alert-success{background:rgba(0,255,136,0.1);border:1px solid rgba(0,255,136,0.3);color:var(--green);}
+
+    /* LOADING SPINNER */
+    .spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(0,0,0,0.3);border-top-color:#000;border-radius:50%;animation:spin .6s linear infinite;margin-right:8px;vertical-align:middle;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+
+    .divider{display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--text-dim);font-size:12px;}
+    .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border);}
+
+    .switch-text{text-align:center;font-size:13px;color:var(--text-dim);margin-top:16px;}
+    .switch-link{color:var(--cyan);cursor:pointer;font-weight:600;}
+    .switch-link:hover{text-decoration:underline;}
+
+    @media(max-width:768px){.promo{display:none;}.form-panel{width:100%;}}
+  </style>
+</head>
+<body>
+
+  <!-- LEFT: PROMO -->
+  <div class="promo">
+    <div class="promo-logo">Nex<span>Trade</span></div>
+    <div class="promo-title">Trade the world's<br>markets with <span>confidence</span></div>
+    <div class="promo-desc">Join 148,000+ traders accessing Forex, Crypto, Stocks, Indices and Commodities — all on one platform.</div>
+    <div class="promo-stats">
+      <div class="stat"><div class="stat-val">$2.4B</div><div class="stat-label">Daily Volume</div></div>
+      <div class="stat"><div class="stat-val">148K+</div><div class="stat-label">Active Traders</div></div>
+      <div class="stat"><div class="stat-val">1:2000</div><div class="stat-label">Max Leverage</div></div>
+    </div>
+  </div>
+
+  <!-- RIGHT: FORM -->
+  <div class="form-panel">
+    <div class="form-title" id="form-title">Welcome back</div>
+    <div class="form-sub" id="form-sub">Sign in to your NexTrade account</div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <div class="tab active" id="tab-login" onclick="switchTab('login')">LOGIN</div>
+      <div class="tab" id="tab-register" onclick="switchTab('register')">REGISTER</div>
+    </div>
+
+    <!-- Alert boxes -->
+    <div class="alert alert-error" id="alert-error"></div>
+    <div class="alert alert-success" id="alert-success"></div>
+
+    <!-- LOGIN FORM -->
+    <div id="login-form">
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" id="login-email" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" id="login-password" placeholder="••••••••">
+      </div>
+      <div style="text-align:right;margin-bottom:16px;">
+        <span style="font-size:12px;color:var(--cyan);cursor:pointer;" onclick="handleForgotPassword()">Forgot password?</span>
+      </div>
+      <button class="submit-btn" id="login-btn" onclick="handleLogin()">SIGN IN →</button>
+      <div class="switch-text">Don't have an account? <span class="switch-link" onclick="switchTab('register')">Register free</span></div>
+    </div>
+
+    <!-- REGISTER FORM -->
+    <div id="register-form" style="display:none;">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">First Name</label>
+          <input type="text" id="reg-firstname" placeholder="John">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Last Name</label>
+          <input type="text" id="reg-lastname" placeholder="Doe">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" id="reg-email" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone Number</label>
+        <input type="text" id="reg-phone" placeholder="+254 7XX XXX XXX">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Country</label>
+        <select id="reg-country">
+          <option value="">Select country...</option>
+          <option value="KE">🇰🇪 Kenya</option>
+          <option value="NG">🇳🇬 Nigeria</option>
+          <option value="GH">🇬🇭 Ghana</option>
+          <option value="ZA">🇿🇦 South Africa</option>
+          <option value="TZ">🇹🇿 Tanzania</option>
+          <option value="UG">🇺🇬 Uganda</option>
+          <option value="US">🇺🇸 United States</option>
+          <option value="GB">🇬🇧 United Kingdom</option>
+          <option value="Other">🌍 Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Account Type</label>
+        <select id="reg-account">
+          <option value="cent">Cent — Min $10 · Leverage 1:500</option>
+          <option value="pro" selected>Pro — Min $100 · Leverage 1:1000</option>
+          <option value="macro">Macro — Min $1,000 · Leverage 1:1500</option>
+          <option value="premium">Premium — Min $10,000 · Leverage 1:2000</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" id="reg-password" placeholder="Min. 8 characters" oninput="checkStrength(this.value)">
+        <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+        <div class="strength-text" id="strength-text">Enter a password</div>
+      </div>
+      <button class="submit-btn" id="register-btn" onclick="handleRegister()">CREATE ACCOUNT →</button>
+      <div class="switch-text">Already have an account? <span class="switch-link" onclick="switchTab('login')">Sign in</span></div>
+    </div>
+
+  </div>
+
+  <script>
+    // ════════════════════════════════════════════════════
+    // FIREBASE CONFIGURATION
+    // These values come from your Firebase Console.
+    // They identify YOUR project.
+    // ════════════════════════════════════════════════════
+    const firebaseConfig = {
+      apiKey: "AIzaSyCJKrBssqGTLXOl9sZ0pstH938j8KOjLRA",
+      authDomain: "nextrade-73f0b.firebaseapp.com",
+      projectId: "nextrade-73f0b",
+      storageBucket: "nextrade-73f0b.firebasestorage.app",
+      messagingSenderId: "778842951581",
+      appId: "1:778842951581:web:755a4f9aa0de216c3f2974"
+    };
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+
+    // Get references to Auth and Firestore
+    const auth = firebase.auth();
+    const db   = firebase.firestore();
+
+    // ════════════════════════════════════════════════════
+    // AUTH STATE LISTENER
+    // This runs every time the login state changes.
+    // If user is already logged in → redirect to dashboard
+    // ════════════════════════════════════════════════════
+    auth.onAuthStateChanged(user => {
+      if (user) {
+        // User is logged in — redirect to dashboard
+        window.location.href = 'dashboard.html';
+      }
+    });
+
+    // ════════════════════════════════════════════════════
+    // TAB SWITCHING
+    // ════════════════════════════════════════════════════
+    function switchTab(tab) {
+      const isLogin = tab === 'login';
+      document.getElementById('tab-login').classList.toggle('active', isLogin);
+      document.getElementById('tab-register').classList.toggle('active', !isLogin);
+      document.getElementById('login-form').style.display    = isLogin ? 'block' : 'none';
+      document.getElementById('register-form').style.display = isLogin ? 'none'  : 'block';
+      document.getElementById('form-title').textContent = isLogin ? 'Welcome back' : 'Create account';
+      document.getElementById('form-sub').textContent   = isLogin ? 'Sign in to your NexTrade account' : 'Join 148,000+ traders worldwide';
+      hideAlerts();
+    }
+
+    // Check URL param for auto-switching to register tab
+    if (new URLSearchParams(window.location.search).get('tab') === 'register') {
+      switchTab('register');
+    }
+
+    // ════════════════════════════════════════════════════
+    // LOGIN
+    // firebase.auth().signInWithEmailAndPassword()
+    // returns a Promise — we use async/await
+    // ════════════════════════════════════════════════════
+    async function handleLogin() {
+      const email    = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const btn      = document.getElementById('login-btn');
+
+      if (!email || !password) { showError('Please fill in all fields.'); return; }
+
+      // Show loading state
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>SIGNING IN...';
+      hideAlerts();
+
+      try {
+        // Firebase Auth — sign in
+        await auth.signInWithEmailAndPassword(email, password);
+        // onAuthStateChanged above will handle redirect
+
+      } catch (error) {
+        /*
+          Firebase returns error codes like:
+          auth/user-not-found  → no account with this email
+          auth/wrong-password  → wrong password
+          auth/too-many-requests → too many failed attempts
+        */
+        showError(getFriendlyError(error.code));
+        btn.disabled = false;
+        btn.innerHTML = 'SIGN IN →';
+      }
+    }
+
+    // ════════════════════════════════════════════════════
+    // REGISTER
+    // 1. Create auth account with email + password
+    // 2. Save extra user data to Firestore database
+    // ════════════════════════════════════════════════════
+    async function handleRegister() {
+      const firstName = document.getElementById('reg-firstname').value.trim();
+      const lastName  = document.getElementById('reg-lastname').value.trim();
+      const email     = document.getElementById('reg-email').value.trim();
+      const phone     = document.getElementById('reg-phone').value.trim();
+      const country   = document.getElementById('reg-country').value;
+      const account   = document.getElementById('reg-account').value;
+      const password  = document.getElementById('reg-password').value;
+      const btn       = document.getElementById('register-btn');
+
+      // Validation
+      if (!firstName || !lastName || !email || !password) { showError('Please fill in all required fields.'); return; }
+      if (!country) { showError('Please select your country.'); return; }
+      if (password.length < 8) { showError('Password must be at least 8 characters.'); return; }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>CREATING ACCOUNT...';
+      hideAlerts();
+
+      try {
+        // STEP 1: Create the auth account
+        const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+        const user = userCredential.user;
+
+        // STEP 2: Update display name in Firebase Auth
+        await user.updateProfile({ displayName: firstName + ' ' + lastName });
+
+        // STEP 3: Save extra data to Firestore
+        // db.collection('users') = the "users" table in our database
+        // .doc(user.uid) = each user gets a document with their unique ID
+        await db.collection('users').doc(user.uid).set({
+          firstName:   firstName,
+          lastName:    lastName,
+          email:       email,
+          phone:       phone,
+          country:     country,
+          accountType: account,
+          balance:     0,
+          kyc:         'pending',
+          createdAt:   firebase.firestore.FieldValue.serverTimestamp(),
+        });
+
+        // Also save to localStorage for the dashboard to read
+        localStorage.setItem('user', JSON.stringify({ firstName, lastName, email, country, accountType: account }));
+
+        showSuccess('Account created! Redirecting...');
+        setTimeout(() => window.location.href = 'dashboard.html', 1500);
+
+      } catch (error) {
+        showError(getFriendlyError(error.code));
+        btn.disabled = false;
+        btn.innerHTML = 'CREATE ACCOUNT →';
+      }
+    }
+
+    // ════════════════════════════════════════════════════
+    // FORGOT PASSWORD
+    // Firebase sends a reset email automatically!
+    // ════════════════════════════════════════════════════
+    async function handleForgotPassword() {
+      const email = document.getElementById('login-email').value.trim();
+      if (!email) { showError('Enter your email address first.'); return; }
+      try {
+        await auth.sendPasswordResetEmail(email);
+        showSuccess('Password reset email sent! Check your inbox.');
+      } catch (error) {
+        showError(getFriendlyError(error.code));
+      }
+    }
+
+    // ════════════════════════════════════════════════════
+    // PASSWORD STRENGTH CHECKER
+    // ════════════════════════════════════════════════════
+    function checkStrength(password) {
+      let score = 0;
+      if (password.length >= 8)  score++;
+      if (/[A-Z]/.test(password)) score++;
+      if (/[0-9]/.test(password)) score++;
+      if (/[^A-Za-z0-9]/.test(password)) score++;
+
+      const fill = document.getElementById('strength-fill');
+      const text = document.getElementById('strength-text');
+      const colors = ['var(--red)', 'var(--red)', 'var(--gold)', 'var(--green)', 'var(--green)'];
+      const labels = ['Too short', 'Weak', 'Fair', 'Strong', 'Very strong'];
+      fill.style.width      = (score * 25) + '%';
+      fill.style.background = colors[score];
+      text.textContent      = labels[score];
+      text.style.color      = colors[score];
+    }
+
+    // ════════════════════════════════════════════════════
+    // HELPER FUNCTIONS
+    // ════════════════════════════════════════════════════
+    function showError(msg) {
+      const el = document.getElementById('alert-error');
+      el.textContent = '⚠ ' + msg;
+      el.classList.add('show');
+    }
+
+    function showSuccess(msg) {
+      const el = document.getElementById('alert-success');
+      el.textContent = '✓ ' + msg;
+      el.classList.add('show');
+    }
+
+    function hideAlerts() {
+      document.getElementById('alert-error').classList.remove('show');
+      document.getElementById('alert-success').classList.remove('show');
+    }
+
+    // Convert Firebase error codes to friendly messages
+    function getFriendlyError(code) {
+      const errors = {
+        'auth/user-not-found':      'No account found with this email.',
+        'auth/wrong-password':      'Incorrect password. Try again.',
+        'auth/email-already-in-use':'An account with this email already exists.',
+        'auth/weak-password':       'Password is too weak. Use at least 8 characters.',
+        'auth/invalid-email':       'Please enter a valid email address.',
+        'auth/too-many-requests':   'Too many attempts. Please try again later.',
+        'auth/network-request-failed': 'Network error. Check your connection.',
+      };
+      return errors[code] || 'Something went wrong. Please try again.';
+    }
+
+    // Allow pressing Enter to submit
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        const loginVisible = document.getElementById('login-form').style.display !== 'none';
+        if (loginVisible) handleLogin();
+        else handleRegister();
+      }
+    });
+  </script>
+</body>
+</html>

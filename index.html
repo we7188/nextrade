@@ -1,0 +1,2451 @@
+<!DOCTYPE html>
+<!--
+  ╔══════════════════════════════════════════════════════════╗
+  ║  NEXTRADE — DAY 1: LANDING PAGE                         ║
+  ║  What you'll learn today:                               ║
+  ║  ✅ HTML page structure & semantic elements             ║
+  ║  ✅ CSS variables (design tokens)                       ║
+  ║  ✅ Flexbox & CSS Grid layouts                          ║
+  ║  ✅ CSS animations & transitions                        ║
+  ║  ✅ Responsive design with media queries                ║
+  ║  ✅ JavaScript DOM manipulation basics                  ║
+  ║  ✅ Smooth scroll & mobile hamburger menu               ║
+  ╚══════════════════════════════════════════════════════════╝
+-->
+<html lang="en">
+<head>
+  <!--
+    META TAGS — always include these 3 in every HTML file:
+    charset = tells browser how to read text (always UTF-8)
+    viewport = makes the page work on mobile screens
+    title = what shows in the browser tab
+  -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NexTrade — Professional Forex & Crypto Trading</title>
+
+  <!--
+    GOOGLE FONTS — we load 2 fonts:
+    - Syne: our display/heading font (bold, geometric)
+    - DM Sans: our body font (clean, readable)
+    - Space Mono: our "data/code" font (monospace, techy)
+    
+    TIP: Always load fonts in <head> so they're ready when page renders
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    /* ════════════════════════════════════════════════
+       CSS VARIABLES (Design Tokens)
+       
+       Think of these like named paint cans.
+       Instead of typing #00e5ff everywhere, we say var(--cyan).
+       This means if we want to change the accent color,
+       we change it in ONE place and it updates everywhere.
+       
+       Defined on :root so they're available globally.
+    ════════════════════════════════════════════════ */
+    :root {
+      /* Colors */
+      --bg-darkest:   #06080c;   /* page background */
+      --bg-dark:      #0c1018;   /* navbar, cards */
+      --bg-card:      #111922;   /* elevated surfaces */
+      --bg-hover:     #1a2535;   /* hover states */
+
+      --border:       #1c2d3f;   /* subtle borders */
+      --border-light: #2a4060;   /* visible borders */
+
+      --text-white:   #eef4ff;   /* headings */
+      --text-mid:     #7a9bbf;   /* body text */
+      --text-dim:     #3d5a78;   /* muted/disabled */
+
+      --cyan:         #00e5ff;   /* primary accent */
+      --cyan-glow:    rgba(0, 229, 255, 0.12);
+      --green:        #00ff88;   /* positive/success */
+      --green-glow:   rgba(0, 255, 136, 0.1);
+      --red:          #ff4560;   /* negative/danger */
+      --gold:         #ffb830;   /* premium/warning */
+
+      /* Typography */
+      --font-display: 'Syne', sans-serif;
+      --font-body:    'DM Sans', sans-serif;
+      --font-mono:    'Space Mono', monospace;
+
+      /* Spacing — consistent scale */
+      --space-xs:  4px;
+      --space-sm:  8px;
+      --space-md:  16px;
+      --space-lg:  24px;
+      --space-xl:  40px;
+      --space-2xl: 80px;
+
+      /* Border radius */
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+
+      /* Transitions */
+      --transition: all 0.2s ease;
+    }
+
+    /* ════════════════════════════════════════════════
+       CSS RESET & BASE STYLES
+       
+       Browsers have default styles (margins, paddings)
+       that vary. We reset them so we start from scratch
+       and get consistent results everywhere.
+    ════════════════════════════════════════════════ */
+    
+    /* The * selector targets EVERY element on the page */
+    * {
+      margin: 0;         /* remove default margins */
+      padding: 0;        /* remove default paddings */
+      box-sizing: border-box; /* include padding/border in width calculations */
+    }
+
+    /* Smooth scroll when clicking anchor links */
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg-darkest);
+      color: var(--text-white);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.6;
+      overflow-x: hidden; /* prevent horizontal scroll */
+    }
+
+    /* Remove default list bullets */
+    ul, ol { list-style: none; }
+
+    /* Remove underline from links */
+    a { text-decoration: none; color: inherit; }
+
+    /* Make images responsive by default */
+    img { max-width: 100%; display: block; }
+
+    /* ════════════════════════════════════════════════
+       SCROLLBAR STYLING
+       Only works in Chrome/Edge (webkit browsers)
+    ════════════════════════════════════════════════ */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-darkest); }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-light);
+      border-radius: var(--radius-full);
+    }
+
+    /* ════════════════════════════════════════════════
+       UTILITY CLASSES
+       Small reusable classes — like LEGO bricks.
+       Add them to any element to apply the style.
+    ════════════════════════════════════════════════ */
+    .container {
+      /* Centers content and limits max width */
+      max-width: 1140px;
+      margin: 0 auto;           /* auto left/right margin = centered */
+      padding: 0 var(--space-xl);
+    }
+
+    .section {
+      padding: var(--space-2xl) 0;
+    }
+
+    /* Text alignment helpers */
+    .text-center { text-align: center; }
+
+    /* Color helpers */
+    .text-cyan   { color: var(--cyan); }
+    .text-green  { color: var(--green); }
+    .text-red    { color: var(--red); }
+    .text-gold   { color: var(--gold); }
+    .text-mid    { color: var(--text-mid); }
+    .text-dim    { color: var(--text-dim); }
+
+    /* ════════════════════════════════════════════════
+       TYPOGRAPHY SYSTEM
+       
+       We define heading sizes once here so they're
+       consistent across the whole site.
+    ════════════════════════════════════════════════ */
+    .label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: var(--space-sm);
+    }
+
+    .h1 {
+      font-family: var(--font-display);
+      font-size: clamp(40px, 7vw, 82px); /* clamp(min, preferred, max) */
+      font-weight: 800;
+      line-height: 1.0;
+      letter-spacing: -2px;
+      color: var(--text-white);
+    }
+
+    .h2 {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 4vw, 46px);
+      font-weight: 800;
+      letter-spacing: -1px;
+      color: var(--text-white);
+      margin-bottom: var(--space-md);
+    }
+
+    .h3 {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-white);
+      margin-bottom: var(--space-sm);
+    }
+
+    .body-lg {
+      font-size: 17px;
+      color: var(--text-mid);
+      line-height: 1.7;
+    }
+
+    /* ════════════════════════════════════════════════
+       BUTTON COMPONENTS
+       
+       We create reusable button styles.
+       .btn is the BASE style (shared by all buttons)
+       .btn-primary, .btn-ghost etc. EXTEND the base.
+    ════════════════════════════════════════════════ */
+    .btn {
+      /* Inline-flex lets us center content like flex but inline */
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+
+      padding: 12px 24px;
+      border-radius: var(--radius-sm);
+      border: none;
+      cursor: pointer;
+
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+
+      transition: var(--transition);
+      white-space: nowrap; /* don't break button text to new line */
+    }
+
+    .btn-primary {
+      background: var(--cyan);
+      color: #000;
+    }
+    .btn-primary:hover {
+      background: #33eeff;
+      transform: translateY(-2px); /* slight lift on hover */
+      box-shadow: 0 8px 24px rgba(0, 229, 255, 0.3);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-mid);
+      border: 1px solid var(--border-light);
+    }
+    .btn-ghost:hover {
+      color: var(--text-white);
+      border-color: var(--cyan);
+    }
+
+    .btn-large {
+      padding: 15px 36px;
+      font-size: 12px;
+    }
+
+    /* ════════════════════════════════════════════════
+       CARD COMPONENT
+    ════════════════════════════════════════════════ */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: var(--space-xl);
+      transition: var(--transition);
+    }
+    .card:hover {
+      border-color: var(--border-light);
+      transform: translateY(-4px);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    /* ════════════════════════════════════════════════
+       BADGE / TAG COMPONENT
+    ════════════════════════════════════════════════ */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: var(--radius-full);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+    .badge-cyan {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      color: var(--cyan);
+    }
+
+    /* ════════════════════════════════════════════════
+       CSS ANIMATIONS
+       
+       @keyframes defines what happens during animation.
+       Then we apply it with the 'animation' property.
+    ════════════════════════════════════════════════ */
+
+    /* Fade in + slide up — used for entrance animations */
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(24px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Pulsing dot for "live" indicator */
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.4; transform: scale(0.7); }
+    }
+
+    /* Continuous horizontal scroll — for ticker tape */
+    @keyframes scrollLeft {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-50%); } /* -50% because content is doubled */
+    }
+
+    /* Floating up-down animation for hero decorations */
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50%       { transform: translateY(-12px); }
+    }
+
+    /* Shimmer for gradient text */
+    @keyframes shimmer {
+      0%   { background-position: -200% center; }
+      100% { background-position: 200% center; }
+    }
+
+    /* ════════════════════════════════════════════════
+       SCANLINE EFFECT (decorative texture)
+       Uses a ::before pseudo-element on body.
+       pseudo-elements are "virtual" elements CSS creates.
+    ════════════════════════════════════════════════ */
+    body::before {
+      content: '';             /* required for pseudo-elements */
+      position: fixed;         /* stays in place when scrolling */
+      inset: 0;                /* shorthand for top/right/bottom/left: 0 */
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 0, 0, 0.02) 2px,
+        rgba(0, 0, 0, 0.02) 4px
+      );
+      pointer-events: none;    /* clicks pass through this element */
+      z-index: 9999;           /* always on top */
+    }
+
+    /* ════════════════════════════════════════════════
+       ── SECTION 1: RISK WARNING BAR ──
+       
+       Fixed bar at very top of page.
+       Uses position: fixed + top: 0.
+    ════════════════════════════════════════════════ */
+    .risk-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+
+      background: rgba(255, 184, 48, 0.08);
+      border-bottom: 1px solid rgba(255, 184, 48, 0.2);
+      padding: 7px var(--space-xl);
+
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--gold);
+      text-align: center;
+      letter-spacing: 0.5px;
+    }
+
+    /* ════════════════════════════════════════════════
+       ── SECTION 2: NAVBAR ──
+       
+       position: fixed keeps it at top when scrolling.
+       backdrop-filter creates the frosted glass effect.
+       The navbar gets a .scrolled class via JavaScript
+       when user scrolls down.
+    ════════════════════════════════════════════════ */
+    .navbar {
+      position: fixed;
+      top: 36px; /* offset for risk bar height */
+      left: 0;
+      right: 0;
+      z-index: 900;
+
+      height: 65px;
+      display: flex;
+      align-items: center;
+
+      /* transition: smooth background change on scroll */
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    /* JS adds this class when user scrolls — gives solid background */
+    .navbar.scrolled {
+      background: rgba(6, 8, 12, 0.95);
+      backdrop-filter: blur(12px); /* frosted glass */
+      box-shadow: 0 1px 0 var(--border);
+    }
+
+    .navbar .container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    /* LOGO */
+    .logo {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text-white);
+      cursor: pointer;
+      user-select: none; /* prevent text selection on click */
+    }
+    .logo .accent { color: var(--cyan); }
+
+    /* NAV LINKS — hidden on mobile */
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .nav-link {
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      color: var(--text-mid);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .nav-link:hover {
+      color: var(--text-white);
+      background: var(--bg-hover);
+    }
+
+    /* NAV CTA BUTTONS */
+    .nav-cta {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* HAMBURGER MENU — only visible on mobile */
+    .hamburger {
+      display: none; /* hidden on desktop */
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+      padding: 4px;
+    }
+    .hamburger span {
+      display: block;
+      width: 24px;
+      height: 2px;
+      background: var(--text-mid);
+      border-radius: 2px;
+      transition: var(--transition);
+    }
+    /* Animate hamburger → X when menu is open */
+    .hamburger.open span:nth-child(1) { transform: rotate(45deg) translate(5px, 5px); }
+    .hamburger.open span:nth-child(2) { opacity: 0; }
+    .hamburger.open span:nth-child(3) { transform: rotate(-45deg) translate(5px, -5px); }
+
+    /* MOBILE MENU DRAWER */
+    .mobile-menu {
+      display: none; /* hidden until JS toggles it */
+      position: fixed;
+      top: 101px; /* below navbar */
+      left: 0;
+      right: 0;
+      background: var(--bg-dark);
+      border-bottom: 1px solid var(--border);
+      padding: var(--space-md) var(--space-xl);
+      z-index: 800;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .mobile-menu.open { display: flex; }
+    .mobile-menu .nav-link { font-size: 15px; padding: 12px; }
+    .mobile-menu .nav-cta { flex-direction: column; padding-top: var(--space-sm); }
+    .mobile-menu .btn { width: 100%; justify-content: center; }
+
+    /* ════════════════════════════════════════════════
+       ── SECTION 3: HERO ──
+       
+       The main first-screen section.
+       Uses a combination of:
+       - radial-gradient for the glow behind text
+       - CSS Grid background for the grid pattern
+       - Flexbox for centering content
+    ════════════════════════════════════════════════ */
+    .hero {
+      min-height: 100vh;
+      padding-top: 140px; /* space for fixed navbar + risk bar */
+      padding-bottom: var(--space-2xl);
+
+      display: flex;
+      align-items: center;
+
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Background glow effect */
+    .hero-bg-glow {
+      position: absolute;
+      top: 20%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 800px;
+      height: 500px;
+      background: radial-gradient(
+        ellipse,
+        rgba(0, 229, 255, 0.07) 0%,
+        transparent 70%
+      );
+      pointer-events: none;
+    }
+
+    /* Grid pattern overlay */
+    .hero-bg-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 64px 64px;
+      opacity: 0.25;
+      pointer-events: none;
+    }
+
+    /* Fade grid to transparent at bottom */
+    .hero-bg-grid::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 200px;
+      background: linear-gradient(transparent, var(--bg-darkest));
+    }
+
+    .hero-content {
+      position: relative; /* sit above background elements */
+      z-index: 1;
+      text-align: center;
+      max-width: 860px;
+      margin: 0 auto;
+
+      /* Entrance animation — staggers child elements */
+      animation: fadeUp 0.7s ease both;
+    }
+
+    .hero-badge {
+      margin-bottom: var(--space-lg);
+    }
+
+    /* The live dot inside the badge */
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--cyan);
+      animation: pulse 1.5s infinite;
+    }
+
+    /* GRADIENT TEXT — the highlight in the headline */
+    .gradient-text {
+      background: linear-gradient(
+        90deg,
+        var(--cyan),
+        #66f4ff,
+        var(--cyan)
+      );
+      background-size: 200% auto;
+      -webkit-background-clip: text; /* clip background to text shape */
+      -webkit-text-fill-color: transparent; /* make text transparent to show bg */
+      background-clip: text;
+      animation: shimmer 3s linear infinite;
+    }
+
+    .hero-title {
+      margin-bottom: var(--space-lg);
+    }
+
+    .hero-subtitle {
+      max-width: 560px;
+      margin: 0 auto var(--space-xl);
+      font-size: 18px;
+      color: var(--text-mid);
+      line-height: 1.7;
+      font-weight: 300;
+    }
+
+    .hero-buttons {
+      display: flex;
+      gap: var(--space-sm);
+      justify-content: center;
+      flex-wrap: wrap; /* wrap on small screens */
+      margin-bottom: var(--space-2xl);
+    }
+
+    /* HERO STATS ROW */
+    .hero-stats {
+      display: flex;
+      justify-content: center;
+      gap: var(--space-2xl);
+      flex-wrap: wrap;
+
+      padding-top: var(--space-xl);
+      border-top: 1px solid var(--border);
+    }
+
+    .hero-stat-value {
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--text-white);
+      letter-spacing: -1px;
+    }
+
+    .hero-stat-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-top: 4px;
+    }
+
+    /* Floating decoration cards */
+    .hero-floating-card {
+      position: absolute;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      animation: float 4s ease-in-out infinite;
+      pointer-events: none;
+      opacity: 0.7;
+    }
+    .hero-card-1 {
+      left: 5%;
+      top: 40%;
+      animation-delay: 0s;
+    }
+    .hero-card-2 {
+      right: 5%;
+      top: 35%;
+      animation-delay: 1s;
+    }
+    .hero-card-3 {
+      left: 8%;
+      bottom: 20%;
+      animation-delay: 2s;
+    }
+
+    /* ════════════════════════════════════════════════
+       ── SECTION 4: TICKER TAPE ──
+       
+       The scrolling price bar.
+       Key technique: the inner div is 200% wide
+       (content duplicated), and we animate it
+       from 0 to -50% (which equals -100% of original).
+       This creates a seamless loop!
+    ════════════════════════════════════════════════ */
+    .ticker-wrap {
+      background: #0a1520;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      height: 40px;
+      display: flex;
+      align-items: center;
+    }
+
+    .ticker-label {
+      padding: 0 20px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      border-right: 1px solid var(--border);
+      height: 100%;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .ticker-track {
+      overflow: hidden;
+      flex: 1;
+    }
+
+    /* The scrolling row — duplicated content for seamless loop */
+    .ticker-row {
+      display: flex;
+      white-space: nowrap;
+      animation: scrollLeft 35s linear infinite;
+    }
+    /* Pause on hover so users can read */
+    .ticker-track:hover .ticker-row {
+      animation-play-state: paused;
+    }
+
+    .ticker-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 24px;
+      border-right: 1px solid var(--border);
+      height: 40px;
+      cursor: default;
+    }
+
+    .ticker-symbol {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-white);
+    }
+    .ticker-price {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-mid);
+    }
+    .ticker-change {
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+    .up   { color: var(--green); }
+    .down { color: var(--red); }
+
+    /* ════════════════════════════════════════════════
+       ── SECTION 5: FEATURES ──
+       
+       CSS Grid with auto-fit and minmax.
+       auto-fit: creates as many columns as possible
+       minmax(280px, 1fr): each column is min 280px,
+       max 1 fraction of available space.
+       Result: automatically wraps to fewer columns on small screens!
+    ════════════════════════════════════════════════ */
+    .features-section {
+      background: var(--bg-dark);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: var(--space-md);
+      margin-top: 48px;
+    }
+
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 28px;
+      transition: var(--transition);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Top color bar — changes per card */
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .feature-card:hover::before { opacity: 1; }
+    .feature-card:hover {
+      border-color: var(--border-light);
+      transform: translateY(-4px);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .fc-cyan::before   { background: var(--cyan); }
+    .fc-green::before  { background: var(--green); }
+    .fc-red::before    { background: var(--red); }
+    .fc-gold::before   { background: var(--gold); }
+
+    /* Icon wrapper */
+    .feature-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      margin-bottom: 18px;
+    }
+    .fi-cyan  { background: var(--cyan-glow);  border: 1px solid rgba(0,229,255,0.2);  }
+    .fi-green { background: var(--green-glow); border: 1px solid rgba(0,255,136,0.2);  }
+    .fi-red   { background: rgba(255,69,96,0.1); border: 1px solid rgba(255,69,96,0.2); }
+    .fi-gold  { background: rgba(255,184,48,0.1); border: 1px solid rgba(255,184,48,0.2); }
+
+    .feature-desc {
+      font-size: 14px;
+      color: var(--text-mid);
+      line-height: 1.65;
+    }
+
+    /* ════════════════════════════════════════════════
+       ── SECTION 6: HOW IT WORKS ──
+       Timeline-style steps layout.
+    ════════════════════════════════════════════════ */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0;
+      margin-top: 48px;
+      position: relative;
+    }
+
+    /* Connecting line between steps */
+    .steps-grid::before {
+      content: '';
+      position: absolute;
+      top: 28px;
+      left: 10%;
+      right: 10%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border-light), transparent);
+    }
+
+    .step {
+      text-align: center;
+      padding: var(--space-xl) var(--space-lg);
+      position: relative;
+    }
+
+    .step-number {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 2px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto var(--space-lg);
+
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--cyan);
+
+      position: relative;
+      z-index: 1; /* above the connecting line */
+    }
+
+    .step-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-white);
+      margin-bottom: var(--space-sm);
+    }
+
+    .step-desc {
+      font-size: 13px;
+      color: var(--text-mid);
+      line-height: 1.6;
+    }
+
+    /* ════════════════════════════════════════════════
+       ── SECTION 7: PRICING ──
+    ════════════════════════════════════════════════ */
+    .pricing-section {
+      background: var(--bg-dark);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .pricing-grid {
+      grid-template-columns: repeat(4, 1fr) !important;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: var(--space-lg);
+      margin-top: 48px;
+      max-width: 940px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .price-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 36px;
+      position: relative;
+      overflow: hidden;
+      transition: var(--transition);
+    }
+    .price-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
+
+    /* Featured card styling */
+    .price-card.featured {
+      border-color: var(--cyan);
+      background: linear-gradient(145deg, #0e1f2e, var(--bg-card));
+    }
+
+    /* Popular ribbon badge */
+    .price-ribbon {
+      position: absolute;
+      top: 18px;
+      right: -30px;
+      background: var(--cyan);
+      color: #000;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      padding: 5px 44px;
+      transform: rotate(45deg);
+      transform-origin: center;
+    }
+
+    .price-plan {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-mid);
+      margin-bottom: var(--space-md);
+    }
+
+    .price-amount {
+      font-family: var(--font-display);
+      font-size: 52px;
+      font-weight: 800;
+      color: var(--text-white);
+      letter-spacing: -2px;
+      line-height: 1;
+    }
+    .price-amount sup {
+      font-size: 22px;
+      vertical-align: super;
+      color: var(--text-mid);
+      letter-spacing: 0;
+    }
+    .price-period {
+      font-size: 13px;
+      color: var(--text-dim);
+      margin-bottom: 28px;
+      margin-top: 4px;
+    }
+
+    .price-features {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .price-features li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-mid);
+    }
+    .price-features li::before {
+      content: '✓';
+      color: var(--green);
+      font-weight: 700;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    /* ════════════════════════════════════════════════
+       ── SECTION 8: TRUST / SOCIAL PROOF ──
+    ════════════════════════════════════════════════ */
+    .trust-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: var(--space-md);
+      margin-top: 48px;
+    }
+
+    .trust-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: var(--space-lg) var(--space-xl);
+      text-align: center;
+      transition: var(--transition);
+    }
+    .trust-card:hover { border-color: var(--border-light); }
+
+    .trust-icon { font-size: 32px; margin-bottom: 12px; }
+    .trust-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text-white);
+      margin-bottom: 6px;
+    }
+    .trust-desc { font-size: 12px; color: var(--text-dim); line-height: 1.6; }
+
+    /* ════════════════════════════════════════════════
+       ── SECTION 9: FAQ ──
+       
+       Accordion component — click to expand/collapse.
+       Uses CSS max-height trick for smooth animation.
+    ════════════════════════════════════════════════ */
+    .faq-section {
+      background: var(--bg-dark);
+      border-top: 1px solid var(--border);
+    }
+
+    .faq-list {
+      max-width: 720px;
+      margin: 48px auto 0;
+    }
+
+    .faq-item {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .faq-question {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 0;
+      cursor: pointer;
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 15px;
+      color: var(--text-white);
+      transition: color 0.2s;
+      user-select: none;
+    }
+    .faq-question:hover { color: var(--cyan); }
+
+    /* Arrow indicator */
+    .faq-arrow {
+      font-size: 12px;
+      color: var(--text-dim);
+      transition: transform 0.3s ease;
+      flex-shrink: 0;
+    }
+    .faq-item.open .faq-arrow { transform: rotate(180deg); }
+
+    /* 
+      ACCORDION TRICK:
+      max-height: 0 + overflow: hidden = invisible
+      max-height: 300px = visible
+      We animate between these with transition.
+      We can't animate height: auto directly in CSS —
+      that's why we use max-height.
+    */
+    .faq-answer {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.35s ease, padding 0.35s ease;
+    }
+    .faq-answer-inner {
+      padding: 0 0 20px;
+      font-size: 14px;
+      color: var(--text-mid);
+      line-height: 1.75;
+    }
+    .faq-item.open .faq-answer { max-height: 300px; }
+
+    /* ════════════════════════════════════════════════
+       ── SECTION 10: CTA BANNER ──
+    ════════════════════════════════════════════════ */
+    .cta-section {
+      padding: var(--space-2xl) 0;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cta-glow {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 600px;
+      height: 300px;
+      background: radial-gradient(ellipse, rgba(0,229,255,0.08), transparent 70%);
+      pointer-events: none;
+    }
+
+    .cta-content { position: relative; z-index: 1; }
+    .cta-title {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 4vw, 52px);
+      font-weight: 800;
+      letter-spacing: -1.5px;
+      margin-bottom: var(--space-md);
+    }
+    .cta-sub {
+      font-size: 17px;
+      color: var(--text-mid);
+      max-width: 480px;
+      margin: 0 auto var(--space-xl);
+      font-weight: 300;
+    }
+    .cta-buttons {
+      display: flex;
+      gap: var(--space-sm);
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* ════════════════════════════════════════════════
+       ── SECTION 11: FOOTER ──
+    ════════════════════════════════════════════════ */
+    footer {
+      background: var(--bg-dark);
+      border-top: 1px solid var(--border);
+    }
+
+    .footer-main {
+      padding: 60px 0 40px;
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: var(--space-2xl);
+    }
+
+    .footer-brand p {
+      font-size: 13px;
+      color: var(--text-mid);
+      line-height: 1.7;
+      margin-top: var(--space-md);
+      max-width: 280px;
+    }
+
+    .footer-reg {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-top: 12px;
+    }
+
+    .footer-col-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text-white);
+      margin-bottom: var(--space-md);
+      letter-spacing: 0.5px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .footer-link {
+      font-size: 13px;
+      color: var(--text-mid);
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+    .footer-link:hover { color: var(--cyan); }
+
+    .footer-bottom {
+      padding: var(--space-lg) 0;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-lg);
+    }
+
+    .footer-legal {
+      font-size: 11px;
+      color: var(--text-dim);
+      line-height: 1.8;
+      max-width: 700px;
+      font-family: var(--font-mono);
+    }
+
+    .footer-copy {
+      font-size: 11px;
+      color: var(--text-dim);
+      white-space: nowrap;
+      font-family: var(--font-mono);
+    }
+
+    /* ════════════════════════════════════════════════
+       SCROLL REVEAL
+       Elements start invisible, become visible
+       when they enter the viewport.
+       We use the IntersectionObserver JS API for this.
+    ════════════════════════════════════════════════ */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    /* Delay classes for stagger effect */
+    .delay-1 { transition-delay: 0.1s; }
+    .delay-2 { transition-delay: 0.2s; }
+    .delay-3 { transition-delay: 0.3s; }
+    .delay-4 { transition-delay: 0.4s; }
+    .delay-5 { transition-delay: 0.5s; }
+
+    /* ════════════════════════════════════════════════
+       TOAST NOTIFICATION
+       Pops up at bottom-right when user does something.
+    ════════════════════════════════════════════════ */
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: var(--bg-card);
+      border: 1px solid var(--green);
+      border-radius: var(--radius-md);
+      padding: 14px 22px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--green);
+      z-index: 9998;
+
+      /* Hidden by default — JS toggles .show */
+      transform: translateY(80px);
+      opacity: 0;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+      pointer-events: none;
+    }
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* ════════════════════════════════════════════════
+       RESPONSIVE DESIGN — MEDIA QUERIES
+       
+       @media (max-width: Xpx) applies styles
+       only when screen is X pixels wide or smaller.
+       
+       We design mobile LAST here (desktop-first approach).
+    ════════════════════════════════════════════════ */
+    @media (max-width: 900px) {
+      /* Hide desktop nav links and show hamburger */
+      .nav-links { display: none; }
+      .nav-cta   { display: none; }
+      .hamburger { display: flex; }
+
+      /* Hide floating hero cards on small screens */
+      .hero-floating-card { display: none; }
+
+      /* Stack footer columns */
+      .footer-main {
+        grid-template-columns: 1fr 1fr;
+        gap: var(--space-xl);
+      }
+      .footer-brand { grid-column: 1 / -1; }
+
+      /* Stack footer bottom */
+      .footer-bottom { flex-direction: column; }
+    }
+
+    @media (max-width: 600px) {
+      .container { padding: 0 var(--space-md); }
+
+      .hero-stats { gap: var(--space-xl); }
+
+      /* Reduce hero padding */
+      .hero { padding-top: 120px; }
+
+      /* Single column footer */
+      .footer-main { grid-template-columns: 1fr; }
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- ════════════════════════════════════════════
+       RISK WARNING BAR
+       Always show regulatory warnings at top.
+  ════════════════════════════════════════════ -->
+  <div class="risk-bar">
+    ⚠ CFD & Forex trading involves significant risk. 74% of retail accounts lose money. Only trade with funds you can afford to lose.
+  </div>
+
+  <!-- ════════════════════════════════════════════
+       NAVBAR
+       
+       HTML structure:
+       <nav> → semantic tag for navigation
+         .container → centers the content
+           .logo → brand name
+           .nav-links → desktop navigation links
+           .nav-cta → call-to-action buttons
+           .hamburger → mobile menu toggle
+  ════════════════════════════════════════════ -->
+  <nav class="navbar" id="navbar">
+    <div class="container">
+
+      <!-- Logo — clicking takes you to top -->
+      <div class="logo" onclick="scrollToTop()">
+        Nex<span class="accent">Trade</span>
+      </div>
+
+      <!-- Desktop Navigation Links -->
+      <div class="nav-links">
+        <a class="nav-link" href="#features">Features</a>
+        <a class="nav-link" href="#how-it-works">How It Works</a>
+        <a class="nav-link" href="#pricing">Pricing</a>
+        <a class="nav-link" href="#faq">FAQ</a>
+        <a class="nav-link" href="#contact">Contact</a>
+      </div>
+
+      <!-- CTA Buttons -->
+      <div class="nav-cta">
+        <a href="pages/auth.html">
+          <button class="btn btn-ghost">Log In</button>
+        </a>
+        <a href="pages/auth.html">
+          <button class="btn btn-primary">Get Started →</button>
+        </a>
+      </div>
+
+      <!-- Hamburger (mobile only) -->
+      <div class="hamburger" id="hamburger" onclick="toggleMenu()">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+
+    </div>
+  </nav>
+
+  <!-- Mobile Menu -->
+  <div class="mobile-menu" id="mobile-menu">
+    <a class="nav-link" href="#features" onclick="toggleMenu()">Features</a>
+    <a class="nav-link" href="#how-it-works" onclick="toggleMenu()">How It Works</a>
+    <a class="nav-link" href="#pricing" onclick="toggleMenu()">Pricing</a>
+    <a class="nav-link" href="#faq" onclick="toggleMenu()">FAQ</a>
+    <div class="nav-cta">
+      <a href="pages/auth.html" style="width:100%">
+        <button class="btn btn-ghost" style="width:100%">Log In</button>
+      </a>
+      <a href="pages/auth.html" style="width:100%">
+        <button class="btn btn-primary" style="width:100%">Get Started →</button>
+      </a>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════
+       HERO SECTION
+  ════════════════════════════════════════════ -->
+  <section class="hero" id="home">
+    <!-- Background elements -->
+    <div class="hero-bg-glow"></div>
+    <div class="hero-bg-grid"></div>
+
+    <!-- Floating decoration cards (hidden on mobile) -->
+    <div class="hero-floating-card hero-card-1">
+      <div style="color:var(--text-dim);font-size:9px;letter-spacing:1px;margin-bottom:4px;">BTC/USD</div>
+      <div style="color:var(--green);font-size:14px;font-weight:700;">67,241.80</div>
+      <div style="color:var(--green);font-size:10px;margin-top:2px;">▲ +2.31%</div>
+    </div>
+    <div class="hero-floating-card hero-card-2">
+      <div style="color:var(--text-dim);font-size:9px;letter-spacing:1px;margin-bottom:4px;">EUR/USD</div>
+      <div style="color:var(--text-white);font-size:14px;font-weight:700;">1.08423</div>
+      <div style="color:var(--green);font-size:10px;margin-top:2px;">▲ +0.14%</div>
+    </div>
+    <div class="hero-floating-card hero-card-3">
+      <div style="color:var(--text-dim);font-size:9px;letter-spacing:1px;margin-bottom:4px;">Portfolio</div>
+      <div style="color:var(--cyan);font-size:14px;font-weight:700;">$24,810</div>
+      <div style="color:var(--green);font-size:10px;margin-top:2px;">▲ +5.24% MTD</div>
+    </div>
+
+    <!-- Main hero content -->
+    <div class="container">
+      <div class="hero-content">
+
+        <!-- Badge -->
+        <div class="hero-badge">
+          <div class="badge badge-cyan">
+            <div class="live-dot"></div>
+            Live Platform · 148K+ Traders
+          </div>
+        </div>
+
+        <!-- Headline -->
+        <h1 class="h1 hero-title">
+          Trade Forex & Crypto<br>
+          with <span class="gradient-text">Precision</span>
+        </h1>
+
+        <!-- Subheadline -->
+        <p class="hero-subtitle">
+          Professional-grade trading tools built for retail investors.
+          Access 200+ currency pairs and 150+ cryptocurrencies with
+          tight spreads, real-time data, and institutional execution.
+        </p>
+
+        <!-- Buttons -->
+        <div class="hero-buttons">
+          <a href="pages/auth.html">
+            <button class="btn btn-primary btn-large">
+              Open Free Account →
+            </button>
+          </a>
+          <a href="pages/dashboard.html">
+            <button class="btn btn-ghost btn-large">
+              View Live Demo
+            </button>
+          </a>
+        </div>
+
+        <!-- Stats -->
+        <div class="hero-stats">
+          <div>
+            <div class="hero-stat-value">$2.4B<span class="text-cyan">+</span></div>
+            <div class="hero-stat-label">Daily Volume</div>
+          </div>
+          <div>
+            <div class="hero-stat-value">148K<span class="text-cyan">+</span></div>
+            <div class="hero-stat-label">Active Traders</div>
+          </div>
+          <div>
+            <div class="hero-stat-value">0.1<span class="text-cyan"> pip</span></div>
+            <div class="hero-stat-label">Min Spread</div>
+          </div>
+          <div>
+            <div class="hero-stat-value">×500</div>
+            <div class="hero-stat-label">Max Leverage</div>
+          </div>
+          <div>
+            <div class="hero-stat-value">99.9<span class="text-cyan">%</span></div>
+            <div class="hero-stat-label">Uptime</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════
+       TICKER TAPE
+       The prices here are static/mock data.
+       On Day 3 we'll replace these with real
+       live prices from the CoinGecko API!
+  ════════════════════════════════════════════ -->
+  <div class="ticker-wrap">
+    <div class="ticker-label">Live Markets</div>
+    <div class="ticker-track">
+      <!--
+        The content inside .ticker-row is DUPLICATED
+        (copy-pasted twice). This is intentional!
+        When the first set scrolls off-screen,
+        the second set takes over — creating a seamless loop.
+      -->
+      <div class="ticker-row" id="ticker-row">
+        <!-- First copy -->
+        <div class="ticker-item">
+          <span class="ticker-symbol">BTC/USD</span>
+          <span class="ticker-price">67,241.80</span>
+          <span class="ticker-change up">▲ +2.31%</span>
+        </div>
+        <div class="ticker-item">
+          <span class="ticker-symbol">ETH/USD</span>
+          <span class="ticker-price">3,489.20</span>
+          <span class="ticker-change up">▲ +1.74%</span>
+        </div>
+        <div class="ticker-item">
+          <span class="ticker-symbol">EUR/USD</span>
+          <span class="ticker-price">1.08423</span>
+          <span class="ticker-change up">▲ +0.14%</span>
+        </div>
+        <div class="ticker-item">
+          <span class="ticker-symbol">GBP/USD</span>
+          <span class="ticker-price">1.27158</span>
+          <span class="ticker-change down">▼ −0.08%</span>
+        </div>
+        <div class="ticker-item">
+          <span class="ticker-symbol">USD/JPY</span>
+          <span class="ticker-price">151.342</span>
+          <span class="ticker-change down">▼ −0.22%</span>
+        </div>
+        <div class="ticker-item">
+          <span class="ticker-symbol">SOL/USD</span>
+          <span class="ticker-price">182.60</span>
+          <span class="ticker-change up">▲ +3.12%</span>
+        </div>
+        <div class="ticker-item">
+          <span class="ticker-symbol">XAU/USD</span>
+          <span class="ticker-price">2,318.40</span>
+          <span class="ticker-change up">▲ +0.55%</span>
+        </div>
+        <div class="ticker-item">
+          <span class="ticker-symbol">ADA/USD</span>
+          <span class="ticker-price">0.4821</span>
+          <span class="ticker-change down">▼ −1.20%</span>
+        </div>
+        <!-- Second copy (exact duplicate for seamless loop) -->
+        <div class="ticker-item">
+          <span class="ticker-symbol">BTC/USD</span>
+          <span class="ticker-price">67,241.80</span>
+          <span class="ticker-change up">▲ +2.31%</span>
+        </div>
+        <div class="ticker-item">
+          <span class="ticker-symbol">ETH/USD</span>
+          <span class="ticker-price">3,489.20</span>
+          <span class="ticker-change up">▲ +1.74%</span>
+        </div>
+        <div class="ticker-item">
+          <span class="ticker-symbol">EUR/USD</span>
+          <span class="ticker-price">1.08423</span>
+          <span class="ticker-change up">▲ +0.14%</span>
+        </div>
+        <div class="ticker-item">
+          <span class="ticker-symbol">GBP/USD</span>
+          <span class="ticker-price">1.27158</span>
+          <span class="ticker-change down">▼ −0.08%</span>
+        </div>
+        <div class="ticker-item">
+          <span class="ticker-symbol">USD/JPY</span>
+          <span class="ticker-price">151.342</span>
+          <span class="ticker-change down">▼ −0.22%</span>
+        </div>
+        <div class="ticker-item">
+          <span class="ticker-symbol">SOL/USD</span>
+          <span class="ticker-price">182.60</span>
+          <span class="ticker-change up">▲ +3.12%</span>
+        </div>
+        <div class="ticker-item">
+          <span class="ticker-symbol">XAU/USD</span>
+          <span class="ticker-price">2,318.40</span>
+          <span class="ticker-change up">▲ +0.55%</span>
+        </div>
+        <div class="ticker-item">
+          <span class="ticker-symbol">ADA/USD</span>
+          <span class="ticker-price">0.4821</span>
+          <span class="ticker-change down">▼ −1.20%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════
+       INSTRUMENTS SECTION
+  ════════════════════════════════════════════ -->
+  <section class="section" id="instruments" style="background:var(--bg-dark);border-top:1px solid var(--border-card);border-bottom:1px solid var(--border-card);">
+    <div class="container">
+      <div class="text-center reveal">
+        <div class="label">What You Can Trade</div>
+        <h2 class="h2">500+ instruments across<br>6 asset classes</h2>
+        <p class="body-lg" style="max-width:500px;margin:0 auto;">
+          Forex, Crypto, Stocks, Indices, Commodities and more — all on one platform with tight spreads and instant execution.
+        </p>
+      </div>
+
+      <!-- CATEGORY TABS -->
+      <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:32px 0 24px;">
+        <div class="inst-filter-tab active" onclick="filterInstruments(this,'all')" style="padding:8px 18px;border-radius:99px;font-family:var(--font-mono);font-size:11px;cursor:pointer;border:1px solid var(--border-card);color:var(--cyan);background:rgba(0,229,255,0.1);transition:all .2s;letter-spacing:1px;">ALL</div>
+        <div class="inst-filter-tab" onclick="filterInstruments(this,'forex')" style="padding:8px 18px;border-radius:99px;font-family:var(--font-mono);font-size:11px;cursor:pointer;border:1px solid var(--border-card);color:var(--text-mid);background:transparent;transition:all .2s;letter-spacing:1px;">FOREX</div>
+        <div class="inst-filter-tab" onclick="filterInstruments(this,'crypto')" style="padding:8px 18px;border-radius:99px;font-family:var(--font-mono);font-size:11px;cursor:pointer;border:1px solid var(--border-card);color:var(--text-mid);background:transparent;transition:all .2s;letter-spacing:1px;">CRYPTO</div>
+        <div class="inst-filter-tab" onclick="filterInstruments(this,'stocks')" style="padding:8px 18px;border-radius:99px;font-family:var(--font-mono);font-size:11px;cursor:pointer;border:1px solid var(--border-card);color:var(--text-mid);background:transparent;transition:all .2s;letter-spacing:1px;">STOCKS</div>
+        <div class="inst-filter-tab" onclick="filterInstruments(this,'indices')" style="padding:8px 18px;border-radius:99px;font-family:var(--font-mono);font-size:11px;cursor:pointer;border:1px solid var(--border-card);color:var(--text-mid);background:transparent;transition:all .2s;letter-spacing:1px;">INDICES</div>
+        <div class="inst-filter-tab" onclick="filterInstruments(this,'commodities')" style="padding:8px 18px;border-radius:99px;font-family:var(--font-mono);font-size:11px;cursor:pointer;border:1px solid var(--border-card);color:var(--text-mid);background:transparent;transition:all .2s;letter-spacing:1px;">COMMODITIES</div>
+      </div>
+
+      <!-- INSTRUMENTS GRID -->
+      <div id="instruments-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:40px;">
+
+        <!-- FOREX -->
+        <div class="inst-card" data-cat="forex" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--cyan)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">€$</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">EUR/USD</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Euro / Dollar</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--green);margin-top:3px;">Spread: 0.1</div></div>
+        </div>
+        <div class="inst-card" data-cat="forex" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--cyan)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">£$</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">GBP/USD</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Pound / Dollar</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--green);margin-top:3px;">Spread: 0.2</div></div>
+        </div>
+        <div class="inst-card" data-cat="forex" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--cyan)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">$¥</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">USD/JPY</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Dollar / Yen</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--green);margin-top:3px;">Spread: 0.2</div></div>
+        </div>
+        <div class="inst-card" data-cat="forex" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--cyan)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">A$</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">AUD/USD</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Aussie / Dollar</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--green);margin-top:3px;">Spread: 0.3</div></div>
+        </div>
+        <div class="inst-card" data-cat="forex" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--cyan)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">€£</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">EUR/GBP</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Euro / Pound</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--green);margin-top:3px;">Spread: 0.4</div></div>
+        </div>
+        <div class="inst-card" data-cat="forex" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--cyan)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">🇰🇪</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">USD/KES</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Dollar / Shilling</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--green);margin-top:3px;">Spread: 1.2</div></div>
+        </div>
+
+        <!-- CRYPTO -->
+        <div class="inst-card" data-cat="crypto" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(255,184,48,0.1);border:1px solid rgba(255,184,48,0.2);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">₿</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">BTC/USD</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Bitcoin</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--gold);margin-top:3px;">Leverage 1:100</div></div>
+        </div>
+        <div class="inst-card" data-cat="crypto" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(255,184,48,0.1);border:1px solid rgba(255,184,48,0.2);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">Ξ</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">ETH/USD</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Ethereum</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--gold);margin-top:3px;">Leverage 1:100</div></div>
+        </div>
+        <div class="inst-card" data-cat="crypto" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(255,184,48,0.1);border:1px solid rgba(255,184,48,0.2);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">◎</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">SOL/USD</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Solana</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--gold);margin-top:3px;">Leverage 1:50</div></div>
+        </div>
+        <div class="inst-card" data-cat="crypto" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(255,184,48,0.1);border:1px solid rgba(255,184,48,0.2);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">✕</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">XRP/USD</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Ripple</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--gold);margin-top:3px;">Leverage 1:50</div></div>
+        </div>
+        <div class="inst-card" data-cat="crypto" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(255,184,48,0.1);border:1px solid rgba(255,184,48,0.2);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">🔗</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">LINK/USD</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Chainlink</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--gold);margin-top:3px;">Leverage 1:25</div></div>
+        </div>
+        <div class="inst-card" data-cat="crypto" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(255,184,48,0.1);border:1px solid rgba(255,184,48,0.2);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">◆</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">DOT/USD</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Polkadot</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--gold);margin-top:3px;">Leverage 1:25</div></div>
+        </div>
+
+        <!-- STOCKS -->
+        <div class="inst-card" data-cat="stocks" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--green)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(0,255,136,0.1);border:1px solid rgba(0,255,136,0.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">🍎</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">AAPL</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Apple Inc.</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--green);margin-top:3px;">NYSE · CFD</div></div>
+        </div>
+        <div class="inst-card" data-cat="stocks" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--green)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(0,255,136,0.1);border:1px solid rgba(0,255,136,0.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">🚗</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">TSLA</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Tesla Inc.</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--green);margin-top:3px;">NASDAQ · CFD</div></div>
+        </div>
+        <div class="inst-card" data-cat="stocks" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--green)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(0,255,136,0.1);border:1px solid rgba(0,255,136,0.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">📦</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">AMZN</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Amazon</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--green);margin-top:3px;">NASDAQ · CFD</div></div>
+        </div>
+        <div class="inst-card" data-cat="stocks" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--green)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(0,255,136,0.1);border:1px solid rgba(0,255,136,0.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">🔍</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">GOOGL</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Alphabet</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--green);margin-top:3px;">NASDAQ · CFD</div></div>
+        </div>
+        <div class="inst-card" data-cat="stocks" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--green)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(0,255,136,0.1);border:1px solid rgba(0,255,136,0.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">💻</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">MSFT</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Microsoft</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--green);margin-top:3px;">NASDAQ · CFD</div></div>
+        </div>
+        <div class="inst-card" data-cat="stocks" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--green)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(0,255,136,0.1);border:1px solid rgba(0,255,136,0.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">🤖</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">NVDA</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">NVIDIA</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--green);margin-top:3px;">NASDAQ · CFD</div></div>
+        </div>
+
+        <!-- INDICES -->
+        <div class="inst-card" data-cat="indices" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--cyan)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.2);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;font-family:var(--font-mono);font-weight:700;color:var(--cyan)">SP5</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">S&P 500</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">US 500 Index</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--cyan);margin-top:3px;">Leverage 1:200</div></div>
+        </div>
+        <div class="inst-card" data-cat="indices" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--cyan)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.2);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;font-family:var(--font-mono);font-weight:700;color:var(--cyan)">NQ</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">NASDAQ 100</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">US Tech Index</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--cyan);margin-top:3px;">Leverage 1:200</div></div>
+        </div>
+        <div class="inst-card" data-cat="indices" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--cyan)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.2);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;font-family:var(--font-mono);font-weight:700;color:var(--cyan)">UK</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">FTSE 100</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">UK Index</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--cyan);margin-top:3px;">Leverage 1:200</div></div>
+        </div>
+        <div class="inst-card" data-cat="indices" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--cyan)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.2);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;font-family:var(--font-mono);font-weight:700;color:var(--cyan)">DE</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">DAX 40</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">German Index</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--cyan);margin-top:3px;">Leverage 1:200</div></div>
+        </div>
+        <div class="inst-card" data-cat="indices" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--cyan)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.2);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;font-family:var(--font-mono);font-weight:700;color:var(--cyan)">JP</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">Nikkei 225</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Japan Index</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--cyan);margin-top:3px;">Leverage 1:100</div></div>
+        </div>
+        <div class="inst-card" data-cat="indices" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--cyan)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.2);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;font-family:var(--font-mono);font-weight:700;color:var(--cyan)">DJI</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">Dow Jones</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">US 30 Index</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--cyan);margin-top:3px;">Leverage 1:200</div></div>
+        </div>
+
+        <!-- COMMODITIES -->
+        <div class="inst-card" data-cat="commodities" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(255,184,48,0.1);border:1px solid rgba(255,184,48,0.2);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">🥇</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">XAU/USD</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Gold</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--gold);margin-top:3px;">Leverage 1:500</div></div>
+        </div>
+        <div class="inst-card" data-cat="commodities" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(255,184,48,0.1);border:1px solid rgba(255,184,48,0.2);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">🥈</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">XAG/USD</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Silver</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--gold);margin-top:3px;">Leverage 1:200</div></div>
+        </div>
+        <div class="inst-card" data-cat="commodities" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(255,184,48,0.1);border:1px solid rgba(255,184,48,0.2);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">🛢️</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">WTI/USD</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Crude Oil</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--gold);margin-top:3px;">Leverage 1:200</div></div>
+        </div>
+        <div class="inst-card" data-cat="commodities" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(255,184,48,0.1);border:1px solid rgba(255,184,48,0.2);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">⛽</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">BRENT</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Brent Oil</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--gold);margin-top:3px;">Leverage 1:200</div></div>
+        </div>
+        <div class="inst-card" data-cat="commodities" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(255,184,48,0.1);border:1px solid rgba(255,184,48,0.2);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">🔥</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">NAT GAS</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Natural Gas</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--gold);margin-top:3px;">Leverage 1:100</div></div>
+        </div>
+        <div class="inst-card" data-cat="commodities" style="background:var(--bg-card);border:1px solid var(--border-card);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='var(--border-card)'">
+          <div style="width:38px;height:38px;border-radius:50%;background:rgba(255,184,48,0.1);border:1px solid rgba(255,184,48,0.2);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">🌽</div>
+          <div><div style="font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);">CORN</div><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Corn Futures</div><div style="font-family:var(--font-mono);font-size:10px;color:var(--gold);margin-top:3px;">Leverage 1:50</div></div>
+        </div>
+
+      </div>
+
+      <!-- CTA -->
+      <div style="text-align:center;" class="reveal">
+        <p style="font-size:13px;color:var(--text-dim);font-family:var(--font-mono);margin-bottom:16px;">+ 450 MORE INSTRUMENTS AVAILABLE ON THE PLATFORM</p>
+        <a href="pages/auth.html?tab=register">
+          <button class="btn btn-primary">Start Trading Now →</button>
+        </a>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════
+       FEATURES SECTION
+  ════════════════════════════════════════════ -->
+  <section class="section features-section" id="features">
+    <div class="container">
+      <div class="text-center reveal">
+        <div class="label">Platform Features</div>
+        <h2 class="h2">Everything you need to trade</h2>
+        <p class="body-lg" style="max-width:500px;margin:0 auto;">
+          From beginner-friendly tools to advanced professional features — NexTrade grows with your skills.
+        </p>
+      </div>
+
+      <div class="features-grid">
+        <!-- Each feature card is a .feature-card div -->
+        <div class="feature-card fc-cyan reveal delay-1">
+          <div class="feature-icon fi-cyan">📊</div>
+          <h3 class="h3">Real-Time Dashboard</h3>
+          <p class="feature-desc">
+            Live portfolio P&L, positions overview, order book, and one-click trade execution across all instruments.
+          </p>
+        </div>
+
+        <div class="feature-card fc-green reveal delay-2">
+          <div class="feature-icon fi-green">📈</div>
+          <h3 class="h3">Advanced Charting</h3>
+          <p class="feature-desc">
+            50+ technical indicators, drawing tools, multi-timeframe analysis, and candlestick patterns with real-time updates.
+          </p>
+        </div>
+
+        <div class="feature-card fc-gold reveal delay-3">
+          <div class="feature-icon fi-gold">⚡</div>
+          <h3 class="h3">Instant Execution</h3>
+          <p class="feature-desc">
+            Sub-millisecond order execution with market, limit, stop-loss, and take-profit orders across 350+ instruments.
+          </p>
+        </div>
+
+        <div class="feature-card fc-red reveal delay-1">
+          <div class="feature-icon fi-red">🔐</div>
+          <h3 class="h3">Bank-Grade Security</h3>
+          <p class="feature-desc">
+            256-bit encryption, 2FA authentication, session monitoring, and segregated client funds at Tier-1 banks.
+          </p>
+        </div>
+
+        <div class="feature-card fc-cyan reveal delay-2">
+          <div class="feature-icon fi-cyan">💰</div>
+          <h3 class="h3">Easy Funding</h3>
+          <p class="feature-desc">
+            Deposit and withdraw via bank transfer, credit card, or cryptocurrency. M-Pesa supported for African traders.
+          </p>
+        </div>
+
+        <div class="feature-card fc-green reveal delay-3">
+          <div class="feature-icon fi-green">📰</div>
+          <h3 class="h3">Market Intelligence</h3>
+          <p class="feature-desc">
+            Live news from Reuters & Bloomberg, economic calendar, analyst signals, and AI-powered trade recommendations.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════
+       HOW IT WORKS
+  ════════════════════════════════════════════ -->
+  <section class="section" id="how-it-works">
+    <div class="container">
+      <div class="text-center reveal">
+        <div class="label">Get Started</div>
+        <h2 class="h2">Trading in 4 simple steps</h2>
+        <p class="body-lg" style="max-width:480px;margin:0 auto;">
+          From sign-up to your first trade in under 10 minutes.
+        </p>
+      </div>
+
+      <div class="steps-grid">
+        <div class="step reveal delay-1">
+          <div class="step-number">1</div>
+          <div class="step-title">Create Account</div>
+          <p class="step-desc">Register with your email in 60 seconds. No credit card required to sign up.</p>
+        </div>
+        <div class="step reveal delay-2">
+          <div class="step-number">2</div>
+          <div class="step-title">Verify Identity</div>
+          <p class="step-desc">Complete KYC with your ID and a selfie. Our AI verifies you in under 3 minutes.</p>
+        </div>
+        <div class="step reveal delay-3">
+          <div class="step-number">3</div>
+          <div class="step-title">Fund Account</div>
+          <p class="step-desc">Deposit from $10 via bank transfer, card, crypto, or M-Pesa instantly.</p>
+        </div>
+        <div class="step reveal delay-4">
+          <div class="step-number">4</div>
+          <div class="step-title">Start Trading</div>
+          <p class="step-desc">Access 350+ instruments with real-time data, charts, and professional tools.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════
+       PRICING
+  ════════════════════════════════════════════ -->
+  <section class="section pricing-section" id="pricing">
+    <div class="container">
+      <div class="text-center reveal">
+        <div class="label">Transparent Pricing</div>
+        <h2 class="h2">Simple plans, no surprises</h2>
+        <p class="body-lg" style="max-width:480px;margin:0 auto;">
+          Start free. Scale as you grow. No hidden fees, ever.
+        </p>
+      </div>
+
+      <!-- Account type comparison table -->
+      <div style="overflow-x:auto;margin-bottom:32px;" class="reveal">
+        <table style="width:100%;border-collapse:collapse;font-size:13px;">
+          <thead>
+            <tr>
+              <th style="padding:12px 16px;text-align:left;font-family:var(--font-mono);font-size:10px;letter-spacing:1.5px;color:var(--text-dim);border-bottom:1px solid var(--border-card);">FEATURE</th>
+              <th style="padding:12px 16px;text-align:center;font-family:var(--font-mono);font-size:10px;letter-spacing:1.5px;color:var(--text-dim);border-bottom:1px solid var(--border-card);">CENT</th>
+              <th style="padding:12px 16px;text-align:center;font-family:var(--font-mono);font-size:10px;letter-spacing:1.5px;color:var(--cyan);border-bottom:2px solid var(--cyan);background:rgba(0,229,255,0.04);">PRO</th>
+              <th style="padding:12px 16px;text-align:center;font-family:var(--font-mono);font-size:10px;letter-spacing:1.5px;color:var(--gold);border-bottom:1px solid var(--border-card);">MACRO</th>
+              <th style="padding:12px 16px;text-align:center;font-family:var(--font-mono);font-size:10px;letter-spacing:1.5px;color:#c084fc;border-bottom:1px solid var(--border-card);">PREMIUM</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom:1px solid var(--border-card);">
+              <td style="padding:11px 16px;color:var(--text-mid);">Min. Deposit</td>
+              <td style="padding:11px 16px;text-align:center;font-family:var(--font-mono);color:var(--text-white);">$10</td>
+              <td style="padding:11px 16px;text-align:center;font-family:var(--font-mono);color:var(--text-white);background:rgba(0,229,255,0.03);">$100</td>
+              <td style="padding:11px 16px;text-align:center;font-family:var(--font-mono);color:var(--text-white);">$1,000</td>
+              <td style="padding:11px 16px;text-align:center;font-family:var(--font-mono);color:var(--text-white);">$10,000</td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--border-card);">
+              <td style="padding:11px 16px;color:var(--text-mid);">Max Leverage</td>
+              <td style="padding:11px 16px;text-align:center;font-family:var(--font-mono);color:var(--text-white);">1:500</td>
+              <td style="padding:11px 16px;text-align:center;font-family:var(--font-mono);color:var(--cyan);font-weight:700;background:rgba(0,229,255,0.03);">1:1000</td>
+              <td style="padding:11px 16px;text-align:center;font-family:var(--font-mono);color:var(--gold);font-weight:700;">1:1500</td>
+              <td style="padding:11px 16px;text-align:center;font-family:var(--font-mono);color:#c084fc;font-weight:700;">1:2000</td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--border-card);">
+              <td style="padding:11px 16px;color:var(--text-mid);">Min Spread</td>
+              <td style="padding:11px 16px;text-align:center;font-family:var(--font-mono);color:var(--text-white);">1.5 pips</td>
+              <td style="padding:11px 16px;text-align:center;font-family:var(--font-mono);color:var(--text-white);background:rgba(0,229,255,0.03);">0.5 pips</td>
+              <td style="padding:11px 16px;text-align:center;font-family:var(--font-mono);color:var(--text-white);">0.2 pips</td>
+              <td style="padding:11px 16px;text-align:center;font-family:var(--font-mono);color:var(--text-white);">0.0 pips</td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--border-card);">
+              <td style="padding:11px 16px;color:var(--text-mid);">Commission</td>
+              <td style="padding:11px 16px;text-align:center;color:var(--text-white);">None</td>
+              <td style="padding:11px 16px;text-align:center;color:var(--text-white);background:rgba(0,229,255,0.03);">None</td>
+              <td style="padding:11px 16px;text-align:center;color:var(--text-white);">$3/lot</td>
+              <td style="padding:11px 16px;text-align:center;color:var(--text-white);">$1/lot</td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--border-card);">
+              <td style="padding:11px 16px;color:var(--text-mid);">Instruments</td>
+              <td style="padding:11px 16px;text-align:center;color:var(--text-white);">50+</td>
+              <td style="padding:11px 16px;text-align:center;color:var(--text-white);background:rgba(0,229,255,0.03);">200+</td>
+              <td style="padding:11px 16px;text-align:center;color:var(--text-white);">350+</td>
+              <td style="padding:11px 16px;text-align:center;color:var(--text-white);">500+</td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--border-card);">
+              <td style="padding:11px 16px;color:var(--text-mid);">Support</td>
+              <td style="padding:11px 16px;text-align:center;color:var(--text-white);">Email</td>
+              <td style="padding:11px 16px;text-align:center;color:var(--text-white);background:rgba(0,229,255,0.03);">24/7 Live Chat</td>
+              <td style="padding:11px 16px;text-align:center;color:var(--text-white);">Priority + Phone</td>
+              <td style="padding:11px 16px;text-align:center;color:var(--text-white);">Dedicated Manager</td>
+            </tr>
+            <tr>
+              <td style="padding:11px 16px;color:var(--text-mid);">AI Signals</td>
+              <td style="padding:11px 16px;text-align:center;">—</td>
+              <td style="padding:11px 16px;text-align:center;color:var(--green);background:rgba(0,229,255,0.03);">✓</td>
+              <td style="padding:11px 16px;text-align:center;color:var(--green);">✓</td>
+              <td style="padding:11px 16px;text-align:center;color:var(--green);">✓ + Custom</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pricing-grid" style="grid-template-columns:repeat(4,1fr);">
+
+        <!-- CENT Account -->
+        <div class="price-card reveal delay-1">
+          <div class="price-plan">Cent</div>
+          <div class="price-amount"><sup>$</sup>10</div>
+          <div class="price-period">min. deposit</div>
+          <ul class="price-features">
+            <li>Perfect for beginners</li>
+            <li>50+ instruments</li>
+            <li>Leverage up to <b>1:500</b></li>
+            <li>1.5 pip spreads</li>
+            <li>No commission</li>
+            <li>Basic charts</li>
+            <li>Email support</li>
+          </ul>
+          <a href="pages/auth.html?tab=register" style="display:block">
+            <button class="btn btn-ghost" style="width:100%">Open Cent Account</button>
+          </a>
+        </div>
+
+        <!-- PRO Account (featured) -->
+        <div class="price-card featured reveal delay-2">
+          <div class="price-ribbon">POPULAR</div>
+          <div class="price-plan" style="color:var(--cyan)">Pro</div>
+          <div class="price-amount" style="color:var(--cyan)"><sup>$</sup>100</div>
+          <div class="price-period">min. deposit</div>
+          <ul class="price-features">
+            <li>For active traders</li>
+            <li>200+ pairs + crypto</li>
+            <li>Leverage up to <b style="color:var(--cyan)">1:1000</b></li>
+            <li>From 0.5 pip spreads</li>
+            <li>No commission</li>
+            <li>Advanced charts + RSI/MACD</li>
+            <li>AI trade signals</li>
+            <li>24/7 live chat support</li>
+          </ul>
+          <a href="pages/auth.html?tab=register" style="display:block">
+            <button class="btn btn-primary" style="width:100%">Open Pro Account</button>
+          </a>
+        </div>
+
+        <!-- MACRO Account -->
+        <div class="price-card reveal delay-3">
+          <div class="price-plan" style="color:var(--gold)">Macro</div>
+          <div class="price-amount" style="color:var(--gold)"><sup>$</sup>1K</div>
+          <div class="price-period">min. deposit</div>
+          <ul class="price-features">
+            <li>For serious traders</li>
+            <li>350+ instruments</li>
+            <li>Leverage up to <b style="color:var(--gold)">1:1500</b></li>
+            <li>From 0.2 pip spreads</li>
+            <li>$3/lot commission</li>
+            <li>Full indicator suite</li>
+            <li>AI signals included</li>
+            <li>Priority phone support</li>
+          </ul>
+          <a href="pages/auth.html?tab=register" style="display:block">
+            <button class="btn btn-ghost" style="width:100%;border-color:var(--gold);color:var(--gold)">Open Macro Account</button>
+          </a>
+        </div>
+
+        <!-- PREMIUM Account -->
+        <div class="price-card reveal delay-4" style="border-color:rgba(192,132,252,0.3);">
+          <div class="price-plan" style="color:#c084fc">Premium</div>
+          <div class="price-amount" style="color:#c084fc"><sup>$</sup>10K</div>
+          <div class="price-period">min. deposit</div>
+          <ul class="price-features">
+            <li>Institutional-grade</li>
+            <li>500+ instruments</li>
+            <li>Leverage up to <b style="color:#c084fc">1:2000</b></li>
+            <li>0.0 pip raw spreads</li>
+            <li>$1/lot commission</li>
+            <li>Custom indicators & tools</li>
+            <li>AI signals + custom alerts</li>
+            <li>Dedicated account manager</li>
+          </ul>
+          <a href="pages/auth.html?tab=register" style="display:block">
+            <button class="btn btn-ghost" style="width:100%;border-color:#c084fc;color:#c084fc">Open Premium Account</button>
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════
+       TRUST / REGULATORY
+  ════════════════════════════════════════════ -->
+  <section class="section" id="trust">
+    <div class="container">
+      <div class="text-center reveal">
+        <div class="label">Why Trust Us</div>
+        <h2 class="h2">Regulated, secure & transparent</h2>
+      </div>
+
+      <div class="trust-grid">
+        <div class="trust-card reveal delay-1">
+          <div class="trust-icon">🏛️</div>
+          <div class="trust-title">FCA Regulated</div>
+          <div class="trust-desc">Authorized by the UK Financial Conduct Authority. Registration #987654.</div>
+        </div>
+        <div class="trust-card reveal delay-2">
+          <div class="trust-icon">🔒</div>
+          <div class="trust-title">Segregated Funds</div>
+          <div class="trust-desc">Client money held separately at Tier-1 banks. Your funds are always yours.</div>
+        </div>
+        <div class="trust-card reveal delay-3">
+          <div class="trust-icon">🛡️</div>
+          <div class="trust-title">FSCS Protected</div>
+          <div class="trust-desc">UK clients protected up to £85,000 under the Financial Services Compensation Scheme.</div>
+        </div>
+        <div class="trust-card reveal delay-4">
+          <div class="trust-icon">🔐</div>
+          <div class="trust-title">256-bit Encryption</div>
+          <div class="trust-desc">All data encrypted in transit and at rest. 2FA mandatory for all withdrawals.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════
+       FAQ
+  ════════════════════════════════════════════ -->
+  <section class="section faq-section" id="faq">
+    <div class="container">
+      <div class="text-center reveal">
+        <div class="label">Support</div>
+        <h2 class="h2">Frequently asked questions</h2>
+      </div>
+
+      <!--
+        FAQ ACCORDION
+        Each .faq-item has a question (clickable header)
+        and an answer (hidden by default).
+        JavaScript toggles the .open class on click.
+      -->
+      <div class="faq-list">
+        <div class="faq-item open reveal">
+          <div class="faq-question" onclick="toggleFAQ(this)">
+            Is NexTrade regulated and safe?
+            <span class="faq-arrow">▼</span>
+          </div>
+          <div class="faq-answer">
+            <div class="faq-answer-inner">
+              Yes. NexTrade is authorized by the FCA (UK) under registration #987654 and CySEC (EU) under license 321/18. Client funds are held in segregated accounts at Barclays and Deutsche Bank, completely separate from company operating funds. Eligible UK clients are protected up to £85,000 under FSCS.
+            </div>
+          </div>
+        </div>
+
+        <div class="faq-item reveal delay-1">
+          <div class="faq-question" onclick="toggleFAQ(this)">
+            How do I verify my identity (KYC)?
+            <span class="faq-arrow">▼</span>
+          </div>
+          <div class="faq-answer">
+            <div class="faq-answer-inner">
+              Our AI-powered KYC process takes under 3 minutes. You'll need a government-issued ID (passport or national ID card) and a quick selfie. Accounts are typically verified within 1 business hour. You can start exploring the platform immediately while verification is in progress.
+            </div>
+          </div>
+        </div>
+
+        <div class="faq-item reveal delay-2">
+          <div class="faq-question" onclick="toggleFAQ(this)">
+            What is the minimum deposit?
+            <span class="faq-arrow">▼</span>
+          </div>
+          <div class="faq-answer">
+            <div class="faq-answer-inner">
+              The minimum deposit is $10 for Starter accounts and $100 for Pro accounts. We accept bank wire transfers, Visa/Mastercard, cryptocurrency (BTC, ETH, USDT), and M-Pesa for East African traders. Deposits are processed instantly except bank transfers (2–5 business days).
+            </div>
+          </div>
+        </div>
+
+        <div class="faq-item reveal delay-3">
+          <div class="faq-question" onclick="toggleFAQ(this)">
+            How fast are withdrawals processed?
+            <span class="faq-arrow">▼</span>
+          </div>
+          <div class="faq-answer">
+            <div class="faq-answer-inner">
+              Crypto withdrawals are processed within 2 hours. Card withdrawals take 1–3 business days. Bank wire transfers take 2–5 business days depending on your bank. All withdrawals require 2FA confirmation for security.
+            </div>
+          </div>
+        </div>
+
+        <div class="faq-item reveal delay-4">
+          <div class="faq-question" onclick="toggleFAQ(this)">
+            What leverage is available?
+            <span class="faq-arrow">▼</span>
+          </div>
+          <div class="faq-answer">
+            <div class="faq-answer-inner">
+              Leverage varies by account type. Cent accounts offer up to 1:500, Pro up to 1:1000, Macro up to 1:1500, and Premium accounts up to 1:2000. Note: EU/UK clients are subject to ESMA regulatory caps (e.g., 1:30 for major forex pairs). Higher leverage means both higher potential profits AND higher potential losses — always use risk management.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════
+       CTA SECTION
+  ════════════════════════════════════════════ -->
+  <section class="cta-section" id="contact">
+    <div class="cta-glow"></div>
+    <div class="container">
+      <div class="cta-content reveal">
+        <div class="label" style="margin-bottom:var(--space-sm)">Start Today</div>
+        <h2 class="h2 cta-title">
+          Ready to start trading?
+        </h2>
+        <p class="cta-sub">
+          Join 148,000 traders worldwide. Open your free account in 60 seconds — no credit card required.
+        </p>
+        <div class="cta-buttons">
+          <a href="pages/auth.html">
+            <button class="btn btn-primary btn-large">Open Free Account →</button>
+          </a>
+          <a href="pages/dashboard.html">
+            <button class="btn btn-ghost btn-large">Explore the Platform</button>
+          </a>
+        </div>
+        <p style="margin-top:var(--space-md);font-size:12px;color:var(--text-dim);font-family:var(--font-mono);">
+          📧 ijwekesa7188@gmail.com &nbsp;·&nbsp; 💬 Live chat 24/7 &nbsp;·&nbsp; 📞 +254 791 290 142
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════
+       FOOTER
+  ════════════════════════════════════════════ -->
+  <footer>
+    <div class="container">
+      <div class="footer-main">
+        <!-- Brand column -->
+        <div class="footer-brand">
+          <div class="logo">Nex<span class="accent">Trade</span></div>
+          <p>Professional Forex & Crypto trading platform for retail investors worldwide. Fast execution, tight spreads, regulated & secure.</p>
+          <div class="footer-reg">FCA: #987654 · CySEC: 321/18 · Nairobi Office: +254 791 290 142</div>
+        </div>
+
+        <!-- Platform column -->
+        <div>
+          <div class="footer-col-title">Platform</div>
+          <div class="footer-links">
+            <a href="pages/dashboard.html" class="footer-link">Trading Dashboard</a>
+            <a href="pages/markets.html" class="footer-link">Markets & Charts</a>
+            <a href="pages/research.html" class="footer-link">Research & News</a>
+            <a href="pages/funds.html" class="footer-link">Deposit & Withdraw</a>
+            <a href="#pricing" class="footer-link">Pricing</a>
+          </div>
+        </div>
+
+        <!-- Company column -->\n        <div>\n          <div class=\"footer-col-title\">Company</div>\n          <div class=\"footer-links\">\n            <span class=\"footer-link\" onclick=\"showToast('About page coming soon!')\">About Us</span>\n            <span class=\"footer-link\" onclick=\"showToast('Careers page coming soon!')\">Careers</span>\n            <span class=\"footer-link\" onclick=\"showToast('Press page coming soon!')\">Press & Media</span>\n            <span class=\"footer-link\" onclick=\"showToast('Blog coming soon!')\">Blog</span>\n            <span class=\"footer-link\" onclick=\"showToast('Partners page coming soon!')\">Partners</span>\n          </div>\n        </div>\n\n        <!-- Contact column -->\n        <div>\n          <div class=\"footer-col-title\">Contact Us</div>\n          <div class=\"footer-links\">\n            <a class=\"footer-link\" href=\"tel:+254791290142\">📞 +254 791 290 142</a>\n            <a class=\"footer-link\" href=\"mailto:ijwekesa7188@gmail.com\">📧 ijwekesa7188@gmail.com</a>\n            <span class=\"footer-link\" onclick=\"showToast('Live chat opening...')\">💬 Live Chat 24/7</span>\n            <span class=\"footer-link\" onclick=\"showToast('Nairobi Office')\">📍 Nairobi, Kenya</span>\n          </div>\n        </div>\n\n        <!-- Legal column -->
+        <div>
+          <div class="footer-col-title">Legal</div>
+          <div class="footer-links">
+            <span class="footer-link" onclick="showToast('Privacy Policy coming soon!')">Privacy Policy</span>
+            <span class="footer-link" onclick="showToast('Terms coming soon!')">Terms of Service</span>
+            <span class="footer-link" onclick="showToast('Cookie Policy coming soon!')">Cookie Policy</span>
+            <span class="footer-link" onclick="showToast('Risk Disclosure coming soon!')">Risk Disclosure</span>
+            <span class="footer-link" onclick="showToast('AML Policy coming soon!')">AML Policy</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Bottom -->
+      <div class="footer-bottom">
+        <p class="footer-legal">
+          Risk Warning: Trading CFDs and Forex on margin carries a high level of risk and may not be suitable for all investors.
+          74% of retail investor accounts lose money when trading CFDs. You should consider whether you understand how CFDs work
+          and whether you can afford to take the high risk of losing your money. Past performance is not indicative of future results.
+          NexTrade Ltd is registered in England & Wales. This website does not constitute financial advice.
+          Not available to US residents. © 2024 NexTrade Ltd.
+        </p>
+        <p class="footer-copy">© 2024 NexTrade Ltd.<br>All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast">✓ Done!</div>
+
+  <!-- ════════════════════════════════════════════
+       JAVASCRIPT
+       
+       All the interactivity lives here.
+       Read each function — they're heavily commented
+       to teach you what each line does!
+  ════════════════════════════════════════════ -->
+  <script>
+    /*
+      ── JAVASCRIPT LESSON ──
+      
+      JavaScript runs in the browser and lets us:
+      1. Read/change HTML content (DOM manipulation)
+      2. React to user actions (event handling)
+      3. Run logic (conditions, loops, functions)
+      4. Make network requests (fetch API — Day 3!)
+      
+      The DOM (Document Object Model) is the browser's
+      representation of your HTML as JavaScript objects.
+      document.getElementById('myId') finds an element.
+    */
+
+    // ── 1. NAVBAR: Add background when user scrolls ──
+    /*
+      window.addEventListener('scroll', fn) runs fn
+      every time the user scrolls.
+      
+      window.scrollY is how many pixels they've scrolled.
+      If > 10px, add 'scrolled' class to navbar.
+      
+      classList.toggle(class, condition) adds the class
+      if condition is true, removes it if false.
+    */
+    const navbar = document.getElementById('navbar');
+
+    window.addEventListener('scroll', function() {
+      // If scrolled more than 10px, add 'scrolled' class
+      navbar.classList.toggle('scrolled', window.scrollY > 10);
+    });
+
+    // ── 2. MOBILE MENU: Toggle open/closed ──
+    /*
+      We track menu state with a boolean variable.
+      let = variable that can be reassigned.
+      const = variable that cannot be reassigned.
+    */
+    let menuOpen = false;
+
+    // Filter instruments by category
+    function filterInstruments(tab, cat) {
+      // Update active tab styling
+      document.querySelectorAll('.inst-filter-tab').forEach(t => {
+        t.style.color = 'var(--text-mid)';
+        t.style.background = 'transparent';
+        t.style.borderColor = 'var(--border-card)';
+      });
+      tab.style.color = 'var(--cyan)';
+      tab.style.background = 'rgba(0,229,255,0.1)';
+      tab.style.borderColor = 'rgba(0,229,255,0.3)';
+
+      // Show/hide cards
+      document.querySelectorAll('.inst-card').forEach(card => {
+        if (cat === 'all' || card.dataset.cat === cat) {
+          card.style.display = 'flex';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    }
+
+    function toggleMenu() {
+      menuOpen = !menuOpen; // flip the boolean (true→false or false→true)
+
+      const menu     = document.getElementById('mobile-menu');
+      const hamburger = document.getElementById('hamburger');
+
+      // Toggle classes based on menuOpen state
+      menu.classList.toggle('open', menuOpen);
+      hamburger.classList.toggle('open', menuOpen);
+    }
+
+    // ── 3. SCROLL TO TOP ──
+    function scrollToTop() {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ── 4. FAQ ACCORDION ──
+    /*
+      Each FAQ question calls toggleFAQ(this).
+      'this' refers to the element that was clicked.
+      .parentElement goes up one level to .faq-item.
+    */
+    function toggleFAQ(questionEl) {
+      const faqItem = questionEl.parentElement; // get the parent .faq-item
+      faqItem.classList.toggle('open'); // toggle the open class
+    }
+
+    // ── 5. TOAST NOTIFICATION ──
+    /*
+      Shows a temporary message at bottom-right.
+      setTimeout runs code after a delay (in milliseconds).
+      1000ms = 1 second.
+    */
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = '✓ ' + message;
+      toast.classList.add('show');     // make visible
+      setTimeout(function() {
+        toast.classList.remove('show'); // hide after 3 seconds
+      }, 3000);
+    }
+
+    // ── 6. SCROLL REVEAL ANIMATION ──
+    /*
+      IntersectionObserver watches elements and tells us
+      when they enter or leave the viewport (visible area).
+      
+      This creates the "fade in when you scroll to it" effect.
+    */
+    const revealObserver = new IntersectionObserver(
+      function(entries) {
+        // entries = array of observed elements
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) {
+            // Element is now visible — add 'visible' class
+            entry.target.classList.add('visible');
+          }
+        });
+      },
+      {
+        threshold: 0.1,    // trigger when 10% of element is visible
+        rootMargin: '0px 0px -50px 0px' // trigger 50px before bottom of viewport
+      }
+    );
+
+    // Tell the observer to watch all .reveal elements
+    document.querySelectorAll('.reveal').forEach(function(el) {
+      revealObserver.observe(el);
+    });
+
+    // ── 7. SIMULATE LIVE TICKER UPDATES ──
+    /*
+      setInterval(fn, ms) runs fn every ms milliseconds.
+      Here we randomly update ticker prices to simulate
+      a live market feed.
+      
+      On Day 3, we'll replace this with real API data!
+    */
+    const mockPrices = {
+      'BTC/USD': { price: 67241.80, decimals: 2 },
+      'ETH/USD': { price: 3489.20,  decimals: 2 },
+      'EUR/USD': { price: 1.08423,  decimals: 5 },
+      'GBP/USD': { price: 1.27158,  decimals: 5 },
+      'USD/JPY': { price: 151.342,  decimals: 3 },
+      'SOL/USD': { price: 182.60,   decimals: 2 },
+      'XAU/USD': { price: 2318.40,  decimals: 2 },
+      'ADA/USD': { price: 0.4821,   decimals: 4 },
+    };
+
+    // Run every 2 seconds
+    setInterval(function() {
+      // Get all ticker items on the page
+      const tickerItems = document.querySelectorAll('.ticker-item');
+
+      tickerItems.forEach(function(item) {
+        const symEl   = item.querySelector('.ticker-symbol');
+        const priceEl = item.querySelector('.ticker-price');
+        const changeEl = item.querySelector('.ticker-change');
+
+        if (!symEl) return; // skip if element doesn't exist
+
+        const sym = symEl.textContent; // e.g. "BTC/USD"
+        const data = mockPrices[sym];
+        if (!data) return;
+
+        // Random small price movement (-0.05% to +0.05%)
+        const change = (Math.random() - 0.5) * 0.001;
+        data.price = data.price * (1 + change);
+
+        // Format price with correct decimal places
+        priceEl.textContent = data.price.toLocaleString('en-US', {
+          minimumFractionDigits: data.decimals,
+          maximumFractionDigits: data.decimals
+        });
+
+        // Update color flash
+        priceEl.style.transition = 'color 0.3s';
+        priceEl.style.color = change > 0 ? 'var(--green)' : 'var(--red)';
+        setTimeout(function() {
+          priceEl.style.color = 'var(--text-mid)';
+        }, 600);
+      });
+
+    }, 2000); // every 2 seconds
+
+    // ── 8. ACTIVE NAV LINK on scroll ──
+    /*
+      Highlights the correct nav link based on
+      which section the user is currently viewing.
+    */
+    const sections = document.querySelectorAll('section[id]');
+    const navLinks = document.querySelectorAll('.nav-link');
+
+    window.addEventListener('scroll', function() {
+      let current = '';
+
+      sections.forEach(function(section) {
+        const sectionTop = section.offsetTop - 120; // offset for navbar height
+        if (window.scrollY >= sectionTop) {
+          current = section.getAttribute('id');
+        }
+      });
+
+      navLinks.forEach(function(link) {
+        link.classList.remove('active-link');
+        // Check if link href matches current section
+        if (link.getAttribute('href') === '#' + current) {
+          link.classList.add('active-link');
+        }
+      });
+    });
+
+    // Active nav style
+    const style = document.createElement('style');
+    style.textContent = '.nav-link.active-link { color: var(--cyan); }';
+    document.head.appendChild(style);
+
+  </script>
+
+</body>
+</html>

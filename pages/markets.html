@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<!--
+  ╔══════════════════════════════════════════════════════════╗
+  ║  NEXTRADE — DAY 3: MARKETS & CHARTS                     ║
+  ║  File: pages/markets.html                               ║
+  ║                                                         ║
+  ║  What you'll learn today:                               ║
+  ║  ✅ fetch() API — calling real live data                ║
+  ║  ✅ async/await — handling asynchronous code            ║
+  ║  ✅ JSON parsing — reading API responses                ║
+  ║  ✅ TradingView Lightweight Charts — candlesticks        ║
+  ║  ✅ CoinGecko API — free crypto prices (no key!)        ║
+  ║  ✅ setInterval — auto-refresh live data                ║
+  ║  ✅ try/catch — handling errors gracefully              ║
+  ╚══════════════════════════════════════════════════════════╝
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NexTrade — Markets</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <!--
+    LIGHTWEIGHT CHARTS by TradingView
+    This is the SAME library TradingView uses internally.
+    It's open source and free!
+    Gives us professional candlestick charts.
+  -->
+  <script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+
+  <style>
+    :root {
+      --bg-darkest:#06080c; --bg-dark:#0c1018; --bg-card:#111922; --bg-hover:#1a2535;
+      --border:#1c2d3f; --border-light:#2a4060;
+      --text-white:#eef4ff; --text-mid:#7a9bbf; --text-dim:#3d5a78;
+      --cyan:#00e5ff; --cyan-glow:rgba(0,229,255,0.12);
+      --green:#00ff88; --green-glow:rgba(0,255,136,0.1);
+      --red:#ff4560; --gold:#ffb830;
+      --font-display:'Syne',sans-serif; --font-body:'DM Sans',sans-serif; --font-mono:'Space Mono',monospace;
+      --transition:all 0.2s ease; --radius-sm:6px; --radius-md:10px;
+      --sidebar-w:220px;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:var(--bg-darkest);color:var(--text-white);font-family:var(--font-body);font-size:14px;overflow:hidden;}
+    ul{list-style:none;} a{text-decoration:none;color:inherit;}
+    ::-webkit-scrollbar{width:4px;}
+    ::-webkit-scrollbar-track{background:transparent;}
+    ::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:99px;}
+    body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.015) 2px,rgba(0,0,0,0.015) 4px);pointer-events:none;z-index:9999;}
+
+    /* TOPBAR */
+    .topbar{position:fixed;top:0;left:0;right:0;height:54px;background:var(--bg-dark);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 20px;z-index:200;}
+    .topbar-left{display:flex;align-items:center;gap:16px;}
+    .logo{font-family:var(--font-display);font-size:18px;font-weight:800;color:var(--text-white);}
+    .logo span{color:var(--cyan);}
+    .live-badge{display:flex;align-items:center;gap:6px;background:rgba(0,255,136,0.08);border:1px solid rgba(0,255,136,0.2);border-radius:99px;padding:4px 10px;font-family:var(--font-mono);font-size:9px;color:var(--green);letter-spacing:1px;}
+    .live-dot{width:5px;height:5px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite;}
+    @keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.4;transform:scale(.7);}}
+    .topbar-right{display:flex;align-items:center;gap:12px;}
+    .last-updated{font-family:var(--font-mono);font-size:10px;color:var(--text-dim);}
+    .refresh-btn{padding:6px 12px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:10px;color:var(--text-mid);cursor:pointer;transition:var(--transition);}
+    .refresh-btn:hover{border-color:var(--cyan);color:var(--cyan);}
+    .user-avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),#0088aa);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:13px;font-weight:800;color:#000;cursor:pointer;}
+
+    /* SIDEBAR */
+    .sidebar{position:fixed;top:54px;left:0;bottom:0;width:var(--sidebar-w);background:var(--bg-dark);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;z-index:100;}
+    .sidebar-section{padding:16px 12px 8px;}
+    .sidebar-label{font-family:var(--font-mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text-dim);padding:0 8px;margin-bottom:6px;}
+    .nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--radius-sm);cursor:pointer;transition:var(--transition);color:var(--text-mid);font-size:13px;font-weight:500;}
+    .nav-item:hover{background:var(--bg-hover);color:var(--text-white);}
+    .nav-item.active{background:var(--cyan-glow);color:var(--cyan);border:1px solid rgba(0,229,255,0.15);}
+    .nav-icon{font-size:15px;width:20px;text-align:center;}
+    .nav-badge{margin-left:auto;background:var(--red);color:white;font-family:var(--font-mono);font-size:9px;padding:2px 6px;border-radius:99px;}
+    .sidebar-sep{height:1px;background:var(--border);margin:8px 12px;}
+    .sidebar-bottom{margin-top:auto;padding:12px;border-top:1px solid var(--border);}
+    .account-info{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;}
+    .account-name{font-weight:600;font-size:13px;color:var(--text-white);margin-bottom:2px;}
+    .account-type{font-family:var(--font-mono);font-size:9px;color:var(--cyan);letter-spacing:1px;text-transform:uppercase;}
+
+    /* MAIN LAYOUT */
+    .main{margin-left:var(--sidebar-w);margin-top:54px;height:calc(100vh - 54px);overflow-y:auto;display:grid;grid-template-columns:1fr 300px;grid-template-rows:auto 1fr auto;gap:0;}
+
+    /* LEFT COLUMN */
+    .chart-column{display:flex;flex-direction:column;border-right:1px solid var(--border);}
+
+    /* SYMBOL BAR */
+    .symbol-bar{display:flex;align-items:center;gap:0;border-bottom:1px solid var(--border);overflow-x:auto;background:var(--bg-dark);padding:0 16px;height:48px;flex-shrink:0;}
+    .symbol-bar::-webkit-scrollbar{height:0;}
+    .sym-tab{display:flex;align-items:center;gap:8px;padding:0 16px;height:48px;cursor:pointer;border-bottom:2px solid transparent;transition:var(--transition);white-space:nowrap;flex-shrink:0;}
+    .sym-tab:hover{background:var(--bg-hover);}
+    .sym-tab.active{border-bottom-color:var(--cyan);background:var(--bg-card);}
+    .sym-name{font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--text-white);}
+    .sym-price{font-family:var(--font-mono);font-size:11px;}
+    .sym-change{font-family:var(--font-mono);font-size:10px;}
+    .up{color:var(--green);} .down{color:var(--red);}
+
+    /* CHART HEADER */
+    .chart-header{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--bg-dark);flex-shrink:0;}
+    .chart-info{display:flex;align-items:center;gap:16px;}
+    .chart-symbol{font-family:var(--font-display);font-size:18px;font-weight:800;color:var(--text-white);}
+    .chart-price-big{font-family:var(--font-display);font-size:26px;font-weight:800;letter-spacing:-1px;}
+    .chart-ohlc{display:flex;gap:12px;}
+    .ohlc-item{font-family:var(--font-mono);font-size:10px;color:var(--text-dim);}
+    .ohlc-item span{color:var(--text-mid);}
+    .tf-group{display:flex;gap:3px;}
+    .tf-btn{padding:5px 10px;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:10px;cursor:pointer;color:var(--text-dim);background:transparent;border:1px solid transparent;transition:var(--transition);}
+    .tf-btn:hover{color:var(--text-mid);border-color:var(--border);}
+    .tf-btn.active{color:var(--cyan);background:var(--cyan-glow);border-color:rgba(0,229,255,0.2);}
+
+    /* CHART CONTAINER */
+    .chart-wrap{flex:1;position:relative;min-height:0;}
+    #chart{width:100%;height:100%;}
+
+    /* LOADING OVERLAY */
+    .loading-overlay{position:absolute;inset:0;background:var(--bg-darkest);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10;transition:opacity .3s;}
+    .loading-overlay.hidden{opacity:0;pointer-events:none;}
+    .loading-spinner{width:32px;height:32px;border:2px solid var(--border);border-top-color:var(--cyan);border-radius:50%;animation:spin .8s linear infinite;margin-bottom:12px;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+    .loading-text{font-family:var(--font-mono);font-size:11px;color:var(--text-dim);letter-spacing:1px;}
+
+    /* INDICATORS ROW */
+    .indicators-bar{height:32px;border-top:1px solid var(--border);display:flex;align-items:center;gap:16px;padding:0 16px;background:var(--bg-dark);flex-shrink:0;overflow-x:auto;}
+    .indicator-val{font-family:var(--font-mono);font-size:10px;white-space:nowrap;}
+    .ind-label{color:var(--text-dim);margin-right:4px;}
+
+    /* RIGHT COLUMN */
+    .right-column{display:flex;flex-direction:column;overflow-y:auto;background:var(--bg-dark);}
+
+    /* MARKET SCREENER */
+    .screener-header{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+    .screener-title{font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--text-white);}
+    .screener-tabs{display:flex;gap:4px;}
+    .scr-tab{padding:4px 10px;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:9px;cursor:pointer;color:var(--text-dim);background:var(--bg-darkest);border:1px solid var(--border);transition:var(--transition);}
+    .scr-tab:hover{color:var(--text-mid);}
+    .scr-tab.active{color:var(--cyan);border-color:rgba(0,229,255,0.3);background:var(--cyan-glow);}
+
+    /* MARKET ITEM */
+    .market-item{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s;}
+    .market-item:hover{background:var(--bg-hover);}
+    .market-item.active-sym{background:rgba(0,229,255,0.05);border-left:2px solid var(--cyan);}
+    .mi-left{display:flex;align-items:center;gap:10px;}
+    .mi-icon{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;background:var(--bg-card);border:1px solid var(--border);flex-shrink:0;}
+    .mi-symbol{font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--text-white);}
+    .mi-name{font-size:11px;color:var(--text-dim);margin-top:1px;}
+    .mi-right{text-align:right;}
+    .mi-price{font-family:var(--font-mono);font-size:12px;font-weight:700;}
+    .mi-change{font-family:var(--font-mono);font-size:10px;margin-top:2px;}
+    .mi-mcap{font-family:var(--font-mono);font-size:9px;color:var(--text-dim);margin-top:2px;}
+
+    /* API STATUS */
+    .api-status{padding:8px 16px;font-family:var(--font-mono);font-size:10px;display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--border);}
+    .api-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+    .api-dot.live{background:var(--green);}
+    .api-dot.loading{background:var(--gold);animation:pulse 1s infinite;}
+    .api-dot.error{background:var(--red);}
+
+    /* TRADE PANEL */
+    .trade-panel{border-top:1px solid var(--border);padding:14px 16px;flex-shrink:0;}
+    .trade-title{font-family:var(--font-display);font-size:13px;font-weight:700;color:var(--text-white);margin-bottom:12px;}
+    .trade-toggle{display:grid;grid-template-columns:1fr 1fr;background:var(--bg-darkest);border-radius:var(--radius-sm);padding:3px;margin-bottom:12px;}
+    .trade-side{padding:8px;text-align:center;border-radius:var(--radius-sm);cursor:pointer;font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--text-dim);transition:var(--transition);user-select:none;}
+    .trade-side.buy.active{background:rgba(0,229,255,0.15);color:var(--cyan);}
+    .trade-side.sell.active{background:rgba(255,69,96,0.15);color:var(--red);}
+    .field-label{font-family:var(--font-mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);margin-bottom:5px;display:block;}
+    .field-input{width:100%;background:var(--bg-darkest);border:1px solid var(--border);color:var(--text-white);padding:9px 12px;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:13px;outline:none;transition:border-color .2s;margin-bottom:10px;}
+    .field-input:focus{border-color:var(--cyan);}
+    .trade-btn{width:100%;padding:12px;border:none;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:var(--transition);}
+    .trade-btn.buy{background:var(--cyan);color:#000;}
+    .trade-btn.buy:hover{background:#33eeff;transform:translateY(-1px);box-shadow:0 4px 16px rgba(0,229,255,.3);}
+    .trade-btn.sell{background:var(--red);color:#fff;}
+    .trade-btn.sell:hover{background:#ff6680;transform:translateY(-1px);}
+
+    /* TOAST */
+    .toast{position:fixed;bottom:24px;right:24px;background:var(--bg-card);border:1px solid var(--green);border-radius:var(--radius-md);padding:14px 20px;font-family:var(--font-mono);font-size:12px;color:var(--green);z-index:9998;transform:translateY(80px);opacity:0;transition:all .3s;pointer-events:none;}
+    .toast.show{transform:translateY(0);opacity:1;}
+    .toast.error{border-color:var(--red);color:var(--red);}
+  </style>
+</head>
+<body>
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <a href="../index.html"><div class="logo">Nex<span>Trade</span></div></a>
+      <div class="live-badge"><div class="live-dot"></div>LIVE MARKETS</div>
+    </div>
+    <div class="topbar-right">
+      <div class="last-updated" id="last-updated">Fetching prices...</div>
+      <div class="refresh-btn" onclick="fetchAllPrices()">↻ Refresh</div>
+      <div class="user-avatar" id="user-avatar">NT</div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Trading</div>
+      <a href="dashboard.html"><div class="nav-item"><span class="nav-icon">📊</span> Dashboard</div></a>
+      <div class="nav-item active"><span class="nav-icon">📈</span> Markets</div>
+      <div class="nav-item" onclick="showToast('Orders — Day 4!')"><span class="nav-icon">⚡</span> Orders<span class="nav-badge">3</span></div>
+      <div class="nav-item" onclick="showToast('History — Day 4!')"><span class="nav-icon">🕐</span> History</div>
+    </div>
+    <div class="sidebar-sep"></div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Account</div>
+      <a href="funds.html"><div class="nav-item"><span class="nav-icon">💰</span> Funds</div></a>
+      <a href="research.html"><div class="nav-item"><span class="nav-icon">📰</span> Research</div></a>
+      <div class="nav-item" onclick="showToast('Security — Day 4!')"><span class="nav-icon">🔐</span> Security</div>
+    </div>
+    <div class="sidebar-sep"></div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Admin</div>
+      <a href="admin.html"><div class="nav-item"><span class="nav-icon">🛠️</span> Admin Panel</div></a>
+    </div>
+    <div class="sidebar-bottom">
+      <div class="account-info">
+        <div class="account-name" id="sidebar-name">NexTrade User</div>
+        <div class="account-type">PRO ACCOUNT</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- LEFT: CHART COLUMN -->
+    <div class="chart-column">
+
+      <!-- Symbol tabs -->
+      <div class="symbol-bar" id="symbol-bar">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Chart header -->
+      <div class="chart-header">
+        <div class="chart-info">
+          <div>
+            <div class="chart-symbol" id="hdr-symbol">BTC/USD</div>
+            <div class="chart-ohlc" id="hdr-ohlc">
+              <div class="ohlc-item">O: <span id="ohlc-o">—</span></div>
+              <div class="ohlc-item">H: <span id="ohlc-h">—</span></div>
+              <div class="ohlc-item">L: <span id="ohlc-l">—</span></div>
+              <div class="ohlc-item">C: <span id="ohlc-c">—</span></div>
+            </div>
+          </div>
+          <div>
+            <div class="chart-price-big up" id="hdr-price">Loading...</div>
+            <div id="hdr-change" style="font-family:var(--font-mono);font-size:11px;margin-top:2px;">—</div>
+          </div>
+        </div>
+        <div class="tf-group">
+          <div class="tf-btn" onclick="switchTF(this,'1')">1M</div>
+          <div class="tf-btn" onclick="switchTF(this,'5')">5M</div>
+          <div class="tf-btn active" onclick="switchTF(this,'60')">1H</div>
+          <div class="tf-btn" onclick="switchTF(this,'240')">4H</div>
+          <div class="tf-btn" onclick="switchTF(this,'D')">1D</div>
+          <div class="tf-btn" onclick="switchTF(this,'W')">1W</div>
+        </div>
+      </div>
+
+      <!-- Chart -->
+      <div class="chart-wrap">
+        <div class="loading-overlay" id="loading-overlay">
+          <div class="loading-spinner"></div>
+          <div class="loading-text">FETCHING LIVE DATA...</div>
+        </div>
+        <div id="chart"></div>
+      </div>
+
+      <!-- Indicators bar -->
+      <div class="indicators-bar">
+        <div class="indicator-val"><span class="ind-label">RSI(14):</span><span id="ind-rsi" class="up">—</span></div>
+        <div class="indicator-val"><span class="ind-label">MACD:</span><span id="ind-macd" class="up">—</span></div>
+        <div class="indicator-val"><span class="ind-label">MA(20):</span><span id="ind-ma20" style="color:var(--gold)">—</span></div>
+        <div class="indicator-val"><span class="ind-label">MA(50):</span><span id="ind-ma50" style="color:var(--cyan)">—</span></div>
+        <div class="indicator-val"><span class="ind-label">VOL:</span><span id="ind-vol" style="color:var(--text-mid)">—</span></div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: SCREENER + TRADE -->
+    <div class="right-column">
+
+      <!-- API Status -->
+      <div class="api-status" id="api-status">
+        <div class="api-dot loading" id="api-dot"></div>
+        <span id="api-text">Connecting to CoinGecko API...</span>
+      </div>
+
+      <!-- Screener header -->
+      <div class="screener-header">
+        <div class="screener-title">Markets</div>
+        <div class="screener-tabs">
+          <div class="scr-tab active" onclick="filterMarkets(this,'all')">ALL</div>
+          <div class="scr-tab" onclick="filterMarkets(this,'crypto')">CRYPTO</div>
+          <div class="scr-tab" onclick="filterMarkets(this,'forex')">FOREX</div>
+        </div>
+      </div>
+
+      <!-- Market list — populated by JS -->
+      <div id="market-list" style="flex:1;overflow-y:auto;"></div>
+
+      <!-- Trade Panel -->
+      <div class="trade-panel">
+        <div class="trade-title" id="trade-symbol-title">Trade BTC/USD</div>
+        <div class="trade-toggle">
+          <div class="trade-side buy active" id="ts-buy" onclick="setTradeSide('buy')">BUY</div>
+          <div class="trade-side sell" id="ts-sell" onclick="setTradeSide('sell')">SELL</div>
+        </div>
+        <label class="field-label">Volume (Lots)</label>
+        <input class="field-input" type="number" value="0.1" step="0.01" id="trade-vol">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div><label class="field-label">Stop Loss</label><input class="field-input" style="margin:0" type="number" id="trade-sl" placeholder="Optional"></div>
+          <div><label class="field-label">Take Profit</label><input class="field-input" style="margin:0" type="number" id="trade-tp" placeholder="Optional"></div>
+        </div>
+        <div style="margin:10px 0;padding:10px;background:var(--bg-darkest);border:1px solid var(--border);border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:10px;">
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="color:var(--text-dim)">CURRENT PRICE:</span><span style="color:var(--text-white)" id="trade-price">—</span></div>
+          <div style="display:flex;justify-content:space-between;"><span style="color:var(--text-dim)">EST. MARGIN:</span><span style="color:var(--text-white)" id="trade-margin">—</span></div>
+        </div>
+        <button class="trade-btn buy" id="trade-btn" onclick="placeOrder()">BUY BTC/USD</button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ════════════════════════════════════════════════════
+    // INSTRUMENTS CONFIG
+    //
+    // We define all tradeable instruments here.
+    // coingeckoId = the ID used in the CoinGecko API URL
+    // type = 'crypto' or 'forex'
+    // icon = emoji representing the asset
+    // ════════════════════════════════════════════════════
+    const INSTRUMENTS = [
+      { symbol:'BTC/USD', name:'Bitcoin',    coingeckoId:'bitcoin',  type:'crypto', icon:'₿',  decimals:0 },
+      { symbol:'ETH/USD', name:'Ethereum',   coingeckoId:'ethereum', type:'crypto', icon:'Ξ',  decimals:0 },
+      { symbol:'SOL/USD', name:'Solana',     coingeckoId:'solana',   type:'crypto', icon:'◎',  decimals:2 },
+      { symbol:'BNB/USD', name:'BNB',        coingeckoId:'binancecoin', type:'crypto', icon:'B', decimals:1 },
+      { symbol:'ADA/USD', name:'Cardano',    coingeckoId:'cardano',  type:'crypto', icon:'₳',  decimals:4 },
+      { symbol:'XRP/USD', name:'Ripple',     coingeckoId:'ripple',   type:'crypto', icon:'✕',  decimals:4 },
+      // Forex pairs use mock data (free forex APIs require keys)
+      { symbol:'EUR/USD', name:'Euro',       coingeckoId:null, type:'forex', icon:'€', decimals:4, mockPrice:1.0842 },
+      { symbol:'GBP/USD', name:'Pound',      coingeckoId:null, type:'forex', icon:'£', decimals:4, mockPrice:1.2715 },
+      { symbol:'USD/JPY', name:'Yen',        coingeckoId:null, type:'forex', icon:'¥', decimals:2, mockPrice:151.34 },
+      { symbol:'XAU/USD', name:'Gold',       coingeckoId:null, type:'forex', icon:'Au',decimals:2, mockPrice:2318.4 },
+    ];
+
+    // Store live prices here — updated by API calls
+    const livePrices = {};
+
+    // Currently selected instrument and timeframe
+    let activeSymbol = 'BTC/USD';
+    let activeTF = '60';
+    let tradeSide = 'buy';
+
+    // The chart object — created once, updated when switching instruments
+    let chart = null;
+    let candleSeries = null;
+    let volumeSeries = null;
+
+    // ════════════════════════════════════════════════════
+    // STEP 1: INITIALIZE THE CHART
+    //
+    // LightweightCharts.createChart(container, options)
+    // creates a TradingView-style chart inside a div.
+    // ════════════════════════════════════════════════════
+    function initChart() {
+      const container = document.getElementById('chart');
+
+      // Create the chart
+      chart = LightweightCharts.createChart(container, {
+        // Layout
+        layout: {
+          background: { color: '#06080c' },
+          textColor: '#3d5a78',
+          fontFamily: 'Space Mono',
+          fontSize: 11,
+        },
+
+        // Grid lines
+        grid: {
+          vertLines: { color: 'rgba(28,45,63,0.6)' },
+          horzLines: { color: 'rgba(28,45,63,0.6)' },
+        },
+
+        // Crosshair (the lines that follow your mouse)
+        crosshair: {
+          mode: LightweightCharts.CrosshairMode.Normal,
+          vertLine: { color: '#2a4060', width: 1, style: 3 },
+          horzLine: { color: '#2a4060', width: 1, style: 3 },
+        },
+
+        // Price axis (right side)
+        rightPriceScale: {
+          borderColor: '#1c2d3f',
+          textColor: '#3d5a78',
+        },
+
+        // Time axis (bottom)
+        timeScale: {
+          borderColor: '#1c2d3f',
+          textColor: '#3d5a78',
+          timeVisible: true,
+          secondsVisible: false,
+        },
+
+        // Make chart fill its container
+        width:  container.clientWidth,
+        height: container.clientHeight,
+      });
+
+      // Add candlestick series
+      // Each candle = { time, open, high, low, close }
+      candleSeries = chart.addCandlestickSeries({
+        upColor:          '#00ff88', // green candle body (price went up)
+        downColor:        '#ff4560', // red candle body (price went down)
+        borderUpColor:    '#00ff88',
+        borderDownColor:  '#ff4560',
+        wickUpColor:      '#00ff88', // the thin lines above/below candle
+        wickDownColor:    '#ff4560',
+      });
+
+      // Add volume series (bars at the bottom)
+      volumeSeries = chart.addHistogramSeries({
+        color: '#182533',
+        priceFormat: { type: 'volume' },
+        // Put volume in a separate price scale pane
+        priceScaleId: '',
+        scaleMargins: { top: 0.8, bottom: 0 },
+      });
+
+      // Handle resize — when window size changes, resize chart
+      window.addEventListener('resize', () => {
+        if (chart) {
+          chart.applyOptions({
+            width:  container.clientWidth,
+            height: container.clientHeight,
+          });
+        }
+      });
+
+      // Show price/OHLC in header when hovering over chart
+      chart.subscribeCrosshairMove(param => {
+        if (!param.time || !candleSeries) return;
+        const data = param.seriesData.get(candleSeries);
+        if (!data) return;
+        document.getElementById('ohlc-o').textContent = formatPrice(data.open,  activeSymbol);
+        document.getElementById('ohlc-h').textContent = formatPrice(data.high,  activeSymbol);
+        document.getElementById('ohlc-l').textContent = formatPrice(data.low,   activeSymbol);
+        document.getElementById('ohlc-c').textContent = formatPrice(data.close, activeSymbol);
+      });
+    }
+
+    // ════════════════════════════════════════════════════
+    // STEP 2: FETCH LIVE PRICES FROM COINGECKO
+    //
+    // CoinGecko has a FREE API — no API key needed!
+    // Endpoint: /simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true
+    //
+    // fetch() returns a Promise — we use async/await to handle it.
+    // async = this function contains asynchronous code
+    // await = wait for this Promise to resolve before continuing
+    // ════════════════════════════════════════════════════
+    async function fetchAllPrices() {
+      setApiStatus('loading', 'Fetching live prices...');
+
+      // Build a comma-separated list of CoinGecko IDs
+      // e.g. "bitcoin,ethereum,solana,binancecoin,cardano,ripple"
+      const ids = INSTRUMENTS
+        .filter(i => i.coingeckoId) // only crypto (forex uses mock)
+        .map(i => i.coingeckoId)
+        .join(',');
+
+      try {
+        /*
+          fetch() makes an HTTP GET request to the URL.
+          We await it to get the Response object.
+          Then we call .json() to parse the JSON body.
+          
+          The response looks like:
+          {
+            "bitcoin":  { "usd": 67241, "usd_24h_change": 2.31 },
+            "ethereum": { "usd": 3489,  "usd_24h_change": 1.74 },
+            ...
+          }
+        */
+        const url = `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true&include_market_cap=true`;
+        const response = await fetch(url);
+
+        // Check if request was successful (status 200)
+        if (!response.ok) throw new Error('API returned ' + response.status);
+
+        const data = await response.json();
+
+        // Store prices in our livePrices object
+        INSTRUMENTS.forEach(inst => {
+          if (inst.coingeckoId && data[inst.coingeckoId]) {
+            livePrices[inst.symbol] = {
+              price:     data[inst.coingeckoId].usd,
+              change24h: data[inst.coingeckoId].usd_24h_change || 0,
+              marketCap: data[inst.coingeckoId].usd_market_cap || 0,
+            };
+          } else if (inst.mockPrice) {
+            // Forex: use mock price with tiny random movement
+            const existing = livePrices[inst.symbol];
+            const base = existing ? existing.price : inst.mockPrice;
+            livePrices[inst.symbol] = {
+              price:     base * (1 + (Math.random() - 0.5) * 0.0005),
+              change24h: (Math.random() - 0.45) * 0.5,
+              marketCap: 0,
+            };
+          }
+        });
+
+        // Update the UI
+        updateSymbolBar();
+        updateMarketList();
+        updateChartHeader();
+        updateTradePanel();
+
+        // Update timestamp
+        const now = new Date();
+        document.getElementById('last-updated').textContent =
+          'Updated ' + now.toLocaleTimeString();
+
+        setApiStatus('live', 'Live · CoinGecko API');
+
+      } catch (error) {
+        /*
+          If the API call fails (network error, rate limit, etc.)
+          we catch the error and show a message.
+          We fall back to mock data so the page still works.
+        */
+        console.error('API Error:', error);
+        setApiStatus('error', 'API unavailable — using mock data');
+        useMockPrices();
+      }
+    }
+
+    // Fallback mock prices if API fails
+    function useMockPrices() {
+      INSTRUMENTS.forEach(inst => {
+        const existing = livePrices[inst.symbol];
+        const base = existing ? existing.price : (inst.mockPrice || 100);
+        livePrices[inst.symbol] = {
+          price:     base * (1 + (Math.random() - 0.5) * 0.002),
+          change24h: (Math.random() - 0.45) * 3,
+          marketCap: 0,
+        };
+      });
+      updateSymbolBar();
+      updateMarketList();
+      updateChartHeader();
+      updateTradePanel();
+    }
+
+    // ════════════════════════════════════════════════════
+    // STEP 3: GENERATE CHART DATA
+    //
+    // CoinGecko's free tier doesn't give us OHLC candle data.
+    // We generate realistic-looking candles from the current price.
+    // On a paid plan you'd fetch real historical OHLC data.
+    // ════════════════════════════════════════════════════
+    function generateCandles(basePrice, count = 120, tfMinutes = 60) {
+      const candles = [];
+      let price = basePrice * 0.92; // start a bit below current price
+      const now = Math.floor(Date.now() / 1000); // current time in seconds
+
+      for (let i = count; i >= 0; i--) {
+        // Each candle's open = previous close
+        const open = price;
+
+        // Random high/low range — larger for longer timeframes
+        const volatility = 0.008 * Math.sqrt(tfMinutes / 60);
+        const range = open * volatility;
+
+        const high  = open + Math.random() * range;
+        const low   = open - Math.random() * range;
+        const close = low + Math.random() * (high - low);
+
+        // Volume — random, higher when price moves more
+        const volume = Math.abs(close - open) * 1000 * (1 + Math.random() * 2);
+
+        candles.push({
+          time:   now - i * tfMinutes * 60, // Unix timestamp
+          open:   parseFloat(open.toFixed(8)),
+          high:   parseFloat(high.toFixed(8)),
+          low:    parseFloat(low.toFixed(8)),
+          close:  parseFloat(close.toFixed(8)),
+          volume: parseFloat(volume.toFixed(2)),
+        });
+
+        price = close; // next candle opens at this close
+      }
+
+      // Make the last candle match the live price
+      if (candles.length > 0 && livePrices[activeSymbol]) {
+        const last = candles[candles.length - 1];
+        last.close = livePrices[activeSymbol].price;
+        last.high  = Math.max(last.high, last.close);
+        last.low   = Math.min(last.low,  last.close);
+      }
+
+      return candles;
+    }
+
+    // Load chart data for the active symbol
+    function loadChart() {
+      if (!chart || !candleSeries) return;
+
+      const price = livePrices[activeSymbol]?.price || 100;
+      const tf = parseInt(activeTF) || 60;
+      const candles = generateCandles(price, 120, tf);
+
+      // Set data on the series
+      // LightweightCharts expects array of { time, open, high, low, close }
+      candleSeries.setData(candles);
+
+      // Volume data — same candles but just time + value + color
+      volumeSeries.setData(candles.map(c => ({
+        time:  c.time,
+        value: c.volume,
+        color: c.close >= c.open
+          ? 'rgba(0,255,136,0.3)'   // green volume
+          : 'rgba(255,69,96,0.3)',  // red volume
+      })));
+
+      // Scroll chart to show latest candles
+      chart.timeScale().scrollToRealTime();
+
+      // Update indicators
+      updateIndicators(candles);
+
+      // Hide loading overlay
+      document.getElementById('loading-overlay').classList.add('hidden');
+    }
+
+    // ════════════════════════════════════════════════════
+    // STEP 4: CALCULATE INDICATORS
+    //
+    // RSI = Relative Strength Index (momentum oscillator)
+    //   - Above 70 = overbought (might drop)
+    //   - Below 30 = oversold (might rise)
+    //
+    // MA = Moving Average (smoothed price line)
+    //   - Price above MA = uptrend
+    //   - Price below MA = downtrend
+    // ════════════════════════════════════════════════════
+    function updateIndicators(candles) {
+      const closes = candles.map(c => c.close);
+
+      // RSI(14) calculation
+      const rsi = calculateRSI(closes, 14);
+      const rsiEl = document.getElementById('ind-rsi');
+      rsiEl.textContent = rsi.toFixed(1);
+      rsiEl.className = rsi > 70 ? 'down' : rsi < 30 ? 'up' : '';
+      rsiEl.style.color = rsi > 70 ? 'var(--red)' : rsi < 30 ? 'var(--green)' : 'var(--gold)';
+
+      // Moving averages
+      const ma20 = closes.slice(-20).reduce((a,b) => a+b, 0) / 20;
+      const ma50 = closes.slice(-50).reduce((a,b) => a+b, 0) / 50;
+      const lastPrice = closes[closes.length - 1];
+
+      document.getElementById('ind-ma20').textContent = formatPrice(ma20, activeSymbol);
+      document.getElementById('ind-ma50').textContent = formatPrice(ma50, activeSymbol);
+
+      // MACD (simplified)
+      const ema12 = calculateEMA(closes, 12);
+      const ema26 = calculateEMA(closes, 26);
+      const macd  = ema12 - ema26;
+      const macdEl = document.getElementById('ind-macd');
+      macdEl.textContent = (macd >= 0 ? '+' : '') + macd.toFixed(2);
+      macdEl.style.color = macd >= 0 ? 'var(--green)' : 'var(--red)';
+
+      // Volume
+      const avgVol = candles.slice(-10).reduce((a,c) => a + c.volume, 0) / 10;
+      document.getElementById('ind-vol').textContent = formatVolume(avgVol);
+    }
+
+    // RSI Formula:
+    // 1. Calculate average gains and losses over N periods
+    // 2. RS = avg gain / avg loss
+    // 3. RSI = 100 - (100 / (1 + RS))
+    function calculateRSI(closes, period = 14) {
+      if (closes.length < period + 1) return 50;
+      let gains = 0, losses = 0;
+      for (let i = closes.length - period; i < closes.length; i++) {
+        const diff = closes[i] - closes[i - 1];
+        if (diff > 0) gains  += diff;
+        else          losses -= diff;
+      }
+      const avgGain = gains  / period;
+      const avgLoss = losses / period;
+      if (avgLoss === 0) return 100;
+      const rs = avgGain / avgLoss;
+      return 100 - (100 / (1 + rs));
+    }
+
+    // EMA (Exponential Moving Average)
+    // Gives more weight to recent prices than simple MA
+    function calculateEMA(closes, period) {
+      const k = 2 / (period + 1);
+      let ema = closes[0];
+      for (let i = 1; i < closes.length; i++) {
+        ema = closes[i] * k + ema * (1 - k);
+      }
+      return ema;
+    }
+
+    // ════════════════════════════════════════════════════
+    // UI UPDATE FUNCTIONS
+    // ════════════════════════════════════════════════════
+
+    function updateSymbolBar() {
+      const bar = document.getElementById('symbol-bar');
+      bar.innerHTML = '';
+      INSTRUMENTS.forEach(inst => {
+        const data = livePrices[inst.symbol];
+        if (!data) return;
+        const isUp = data.change24h >= 0;
+        const isActive = inst.symbol === activeSymbol;
+        const div = document.createElement('div');
+        div.className = 'sym-tab' + (isActive ? ' active' : '');
+        div.innerHTML = `
+          <span class="sym-name">${inst.symbol}</span>
+          <span class="sym-price ${isUp?'up':'down'}">${formatPrice(data.price, inst.symbol)}</span>
+          <span class="sym-change ${isUp?'up':'down'}">${isUp?'▲':'▼'} ${Math.abs(data.change24h).toFixed(2)}%</span>
+        `;
+        div.onclick = () => selectSymbol(inst.symbol);
+        bar.appendChild(div);
+      });
+    }
+
+    function updateMarketList(filter = currentFilter) {
+      currentFilter = filter;
+      const list = document.getElementById('market-list');
+      list.innerHTML = '';
+      INSTRUMENTS
+        .filter(i => filter === 'all' || i.type === filter)
+        .forEach(inst => {
+          const data = livePrices[inst.symbol];
+          if (!data) return;
+          const isUp = data.change24h >= 0;
+          const isActive = inst.symbol === activeSymbol;
+          const div = document.createElement('div');
+          div.className = 'market-item' + (isActive ? ' active-sym' : '');
+          div.innerHTML = `
+            <div class="mi-left">
+              <div class="mi-icon">${inst.icon}</div>
+              <div>
+                <div class="mi-symbol">${inst.symbol}</div>
+                <div class="mi-name">${inst.name}</div>
+              </div>
+            </div>
+            <div class="mi-right">
+              <div class="mi-price ${isUp?'up':'down'}">${formatPrice(data.price, inst.symbol)}</div>
+              <div class="mi-change ${isUp?'up':'down'}">${isUp?'▲':'▼'} ${Math.abs(data.change24h).toFixed(2)}%</div>
+              ${data.marketCap > 0 ? `<div class="mi-mcap">MCap: ${formatMarketCap(data.marketCap)}</div>` : ''}
+            </div>
+          `;
+          div.onclick = () => selectSymbol(inst.symbol);
+          list.appendChild(div);
+        });
+    }
+
+    let currentFilter = 'all';
+
+    function filterMarkets(tab, filter) {
+      document.querySelectorAll('.scr-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      updateMarketList(filter);
+    }
+
+    function updateChartHeader() {
+      const data = livePrices[activeSymbol];
+      if (!data) return;
+      const isUp = data.change24h >= 0;
+      document.getElementById('hdr-symbol').textContent = activeSymbol;
+      const priceEl = document.getElementById('hdr-price');
+      priceEl.textContent = formatPrice(data.price, activeSymbol);
+      priceEl.className = 'chart-price-big ' + (isUp ? 'up' : 'down');
+      const changeEl = document.getElementById('hdr-change');
+      changeEl.textContent = (isUp ? '▲ +' : '▼ ') + data.change24h.toFixed(2) + '% (24h)';
+      changeEl.style.color = isUp ? 'var(--green)' : 'var(--red)';
+    }
+
+    function updateTradePanel() {
+      const data = livePrices[activeSymbol];
+      if (!data) return;
+      document.getElementById('trade-symbol-title').textContent = 'Trade ' + activeSymbol;
+      document.getElementById('trade-price').textContent = formatPrice(data.price, activeSymbol);
+      const vol = parseFloat(document.getElementById('trade-vol').value) || 0.1;
+      document.getElementById('trade-margin').textContent = '$' + (data.price * vol * 0.01).toFixed(2);
+      const btn = document.getElementById('trade-btn');
+      btn.textContent = tradeSide.toUpperCase() + ' ' + activeSymbol;
+      btn.className = 'trade-btn ' + tradeSide;
+    }
+
+    // ════════════════════════════════════════════════════
+    // INSTRUMENT SELECTION
+    // ════════════════════════════════════════════════════
+    function selectSymbol(symbol) {
+      activeSymbol = symbol;
+      document.getElementById('loading-overlay').classList.remove('hidden');
+      updateSymbolBar();
+      updateMarketList();
+      updateChartHeader();
+      updateTradePanel();
+      setTimeout(() => loadChart(), 300);
+    }
+
+    function switchTF(btn, tf) {
+      activeTF = tf;
+      document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('loading-overlay').classList.remove('hidden');
+      setTimeout(() => loadChart(), 200);
+    }
+
+    function setTradeSide(side) {
+      tradeSide = side;
+      document.getElementById('ts-buy').classList.toggle('active', side === 'buy');
+      document.getElementById('ts-sell').classList.toggle('active', side === 'sell');
+      updateTradePanel();
+    }
+
+    function placeOrder() {
+      const vol  = document.getElementById('trade-vol').value;
+      const data = livePrices[activeSymbol];
+      if (!data) return;
+      showToast(`✓ ${tradeSide.toUpperCase()} ${vol} lot ${activeSymbol} @ ${formatPrice(data.price, activeSymbol)}`);
+    }
+
+    // ════════════════════════════════════════════════════
+    // FORMATTING HELPERS
+    // ════════════════════════════════════════════════════
+    function formatPrice(price, symbol) {
+      if (!price) return '—';
+      const inst = INSTRUMENTS.find(i => i.symbol === symbol);
+      const dec  = inst ? inst.decimals : 2;
+      if (price > 1000) return price.toLocaleString('en-US', {minimumFractionDigits:dec, maximumFractionDigits:dec});
+      return price.toFixed(dec);
+    }
+
+    function formatMarketCap(cap) {
+      if (cap > 1e12) return '$' + (cap/1e12).toFixed(2) + 'T';
+      if (cap > 1e9)  return '$' + (cap/1e9).toFixed(1)  + 'B';
+      if (cap > 1e6)  return '$' + (cap/1e6).toFixed(1)  + 'M';
+      return '$' + cap.toFixed(0);
+    }
+
+    function formatVolume(vol) {
+      if (vol > 1e6) return (vol/1e6).toFixed(2) + 'M';
+      if (vol > 1e3) return (vol/1e3).toFixed(1) + 'K';
+      return vol.toFixed(0);
+    }
+
+    function setApiStatus(status, text) {
+      const dot  = document.getElementById('api-dot');
+      const txtEl = document.getElementById('api-text');
+      dot.className  = 'api-dot ' + status;
+      txtEl.textContent = text;
+      txtEl.style.color = status === 'live' ? 'var(--green)' : status === 'error' ? 'var(--red)' : 'var(--gold)';
+    }
+
+    // ════════════════════════════════════════════════════
+    // TOAST
+    // ════════════════════════════════════════════════════
+    function showToast(msg, isError = false) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'toast show' + (isError ? ' error' : '');
+      setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    // ════════════════════════════════════════════════════
+    // STARTUP — runs when page loads
+    // ════════════════════════════════════════════════════
+    window.addEventListener('load', async () => {
+      // Load user from localStorage
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      if (user.firstName) {
+        document.getElementById('user-avatar').textContent =
+          (user.firstName[0] + (user.lastName?.[0] || '')).toUpperCase();
+        document.getElementById('sidebar-name').textContent =
+          user.firstName + ' ' + (user.lastName || '');
+      }
+
+      // Initialize chart first (before data)
+      initChart();
+
+      // Fetch live prices
+      await fetchAllPrices();
+
+      // Load chart with live data
+      loadChart();
+
+      // Auto-refresh prices every 30 seconds
+      // CoinGecko free tier allows ~50 calls/minute
+      setInterval(async () => {
+        await fetchAllPrices();
+        // Add a new candle to the live chart
+        if (candleSeries && livePrices[activeSymbol]) {
+          const price = livePrices[activeSymbol].price;
+          const now   = Math.floor(Date.now() / 1000);
+          candleSeries.update({
+            time:  now,
+            open:  price * 0.9998,
+            high:  price * 1.0002,
+            low:   price * 0.9997,
+            close: price,
+          });
+        }
+      }, 30000);
+
+      // Simulate small price movements every 3 seconds (between API calls)
+      setInterval(() => {
+        Object.keys(livePrices).forEach(sym => {
+          if (livePrices[sym]) {
+            livePrices[sym].price *= (1 + (Math.random() - 0.5) * 0.001);
+          }
+        });
+        updateSymbolBar();
+        updateChartHeader();
+        updateTradePanel();
+      }, 3000);
+    });
+  </script>
+</body>
+</html>
